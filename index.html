@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumora</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; padding: 16px; background: #102a4c; color: white; font-family: Georgia, serif; text-align: center; }
+  h1 { color: #ffd166; }
+  a { color: #ffd166; }
+  input, button { padding: 10px 16px; font-size: 16px; border: 0; border-radius: 6px; margin: 4px; }
+  button { background: #1e2a4a; color: white; cursor: pointer; }
+  #galereya { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 20px 0; }
+  figure { margin: 0; }
+  img { width: 100%; height: 190px; object-fit: cover; border-radius: 8px; }
+  figure a { display: inline-block; margin: 4px 8px; }
+  /* ФОН ПО УМОЛЧАНИЮ */
+  body { background: linear-gradient(#0b1d3a, #1d4e89) fixed; }
+  /* КРАСИВОЕ ОФОРМЛЕНИЕ */
+  body { padding: 24px 5vw; min-height: 100vh; font-family: Georgia, serif; }
+  #fon { position: fixed; inset: 0; z-index: -2; background: center / cover no-repeat; }
+  #fon::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#06122640, #06122673); }
+  h1 { font-family: "Lobster", Georgia, serif; font-size: clamp(40px, 7vw, 84px); font-weight: 400; text-shadow: 0 0 24px #ffb703, 0 4px 8px #000; }
+  input { background: #ffffffee; box-shadow: 0 4px 16px #0006; }
+  button { background: linear-gradient(#1e2a4a, #1e2a4a); box-shadow: 0 4px 12px #0006; border-radius: 30px; }
+  button:hover { filter: brightness(1.15); }
+  figure { background: #ffffff1f; backdrop-filter: blur(8px); border: 1px solid #ffffff44; border-radius: 16px; padding: 10px; box-shadow: 0 8px 24px #0008; transition: transform .2s; }
+  figure:hover { transform: translateY(-6px); }
+  nav button.vybrana { background: #ffb703; color: #222; }
+  /* ВЕРХНЯЯ ПАНЕЛЬ И КНОПКИ */
+  button, input { font-family: "Segoe UI", Arial, sans-serif; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #ffd166; }
+  .panel-poiska { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0; }
+  .poisk { display: flex; flex: 0 1 520px; background: #fff; border-radius: 40px; padding: 4px; box-shadow: 0 8px 24px #0006; }
+  .poisk input { flex: 1; min-width: 0; background: none; box-shadow: none; margin: 0; color: #222; }
+  .poisk button { width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; box-shadow: none; }
+  #nastroyki { margin: 0; background: #ffffff26; border: 1px solid #ffffff66; backdrop-filter: blur(8px); padding: 0 22px; min-height: 52px; }
+  #panel { max-width: 760px; margin: 0 auto 24px; padding: 12px; border-radius: 20px; background: #061226b3; backdrop-filter: blur(12px); border: 1px solid #ffffff33; }
+  #panel[hidden] { display: none; }
+  #panel button { background: #ffffff1f; box-shadow: none; border: 1px solid #ffffff44; }
+  #panel button:hover, #panel button.vybrana { background: #ffd166; color: #1b1b1b; }
+  #panel { max-height: 60vh; overflow-y: auto; }
+  summary { cursor: pointer; padding: 10px; font-size: 18px; color: #ffd166; }
+  /* КАРТОЧКИ РАЗДЕЛОВ */
+  #kategorii { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: start; }
+  #kategorii > button { justify-self: stretch; }
+  details { background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 14px; text-align: center; }
+  details[open] { grid-column: 1 / -1; padding-bottom: 8px; }
+  summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; list-style: none; color: #fff; font: 600 16px "Segoe UI", Arial, sans-serif; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { width: 24px; height: 24px; fill: none; stroke: #ffd166; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  summary::after { content: ""; margin-left: auto; width: 7px; height: 7px; border: solid #ffffffaa; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(225deg); }
+  summary:hover, details[open] { background: #ffffff24; border-radius: 14px; }
+  /* БЕЛЫЙ ФОН */
+  body { background: #fff; color: #1f2433; }
+  h1 { color: #1f2433; text-shadow: none; }
+  a { color: #1d4ed8; }
+  .poisk { border: 1px solid #d9dce5; box-shadow: 0 6px 20px #0000001a; }
+  #nastroyki { background: #f3f4f8; color: #1f2433; border: 1px solid #d9dce5; }
+  figure { background: #fff; border: 1px solid #e4e6ee; box-shadow: 0 6px 20px #0000001a; }
+  #panel { background: #f7f8fb; border: 1px solid #e4e6ee; }
+  #panel button, details, summary:hover, details[open] { background: #fff; color: #1f2433; border: 1px solid #d9dce5; }
+  summary, summary:hover { color: #1f2433; border: 0; }
+  summary svg { stroke: #1e2a4a; }
+  summary::after { border-color: #6b7280; }
+  /* ОСНОВНЫЕ КНОПКИ */
+  .glavnaya { background: #1e2a4a; color: #fff; border: 0; border-radius: 999px; padding: 11px 24px; font: 600 15px "Segoe UI", Arial, sans-serif; letter-spacing: .2px; box-shadow: 0 2px 8px #1e2a4a33; transition: background .2s, transform .2s, box-shadow .2s; }
+  .glavnaya:hover { background: #33456f; transform: translateY(-2px); box-shadow: 0 8px 18px #1e2a4a4d; filter: none; }
+  .glavnaya:active { transform: translateY(0); }
+  .glavnaya:disabled { opacity: .55; cursor: default; transform: none; box-shadow: none; }
+  .glavnaya svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  #pokazat { padding: 14px 36px; margin: 12px auto 32px; display: flex; }
+  /* МЕНЮ В ПРАВОМ ВЕРХНЕМ УГЛУ */
+  #nastroyki { position: fixed; top: 16px; right: 16px; z-index: 20; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 4px 14px #0000001f; }
+  #panel { position: fixed; top: 74px; right: 16px; z-index: 19; width: min(420px, calc(100% - 32px)); box-sizing: border-box; max-height: calc(100% - 90px); margin: 0; box-shadow: 0 16px 48px #0000002e; }
+  #kategorii { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  h1 { padding: 40px 0 0; }
+  /* РЕГИСТРАЦИЯ И ВХОД */
+  #akkaunt { position: fixed; top: 16px; right: 76px; z-index: 20; height: 48px; padding: 0 20px; border-radius: 12px; background: #1e2a4a; }
+  #vhod { width: min(360px, 90vw); box-sizing: border-box; padding: 28px; border: 0; border-radius: 20px; box-shadow: 0 24px 60px #0004; font-family: "Segoe UI", Arial, sans-serif; color: #1f2433; }
+  #vhod::backdrop { background: #0007; }
+  #vhod input { display: block; width: 100%; box-sizing: border-box; margin: 10px 0; border: 1px solid #d9dce5; }
+  #vhod input[hidden] { display: none; }
+  #vhod button { width: 100%; margin: 6px 0 0; }
+  #vhod .vtoraya { background: #f3f4f8; color: #1f2433; }
+  @media (max-width: 600px) { h1 { padding-top: 70px; } }
+  /* НОВЫЕ ФУНКЦИИ */
+  .stroka { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-bottom: 8px; font-family: "Segoe UI", Arial, sans-serif; }
+  .stroka button, select { background: #f3f4f8; color: #1f2433; border: 1px solid #d9dce5; border-radius: 999px; padding: 9px 16px; margin: 0; }
+  #galereya img { cursor: zoom-in; }
+  .serdce { background: #f3f4f8; color: #1e2a4a; font-size: 20px; padding: 6px 14px; }
+  #prosmotr { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; padding: 0; border: 0; background: #000e; }
+  #prosmotr[open] { display: flex; align-items: center; justify-content: center; }
+  #prosmotr img { width: auto; height: auto; max-width: 92vw; max-height: 86vh; border-radius: 8px; }
+  #prosmotr button { position: fixed; width: 48px; height: 48px; border-radius: 50%; background: #ffffff33; color: #fff; font-size: 26px; padding: 0; }
+  #nazad { left: 10px; top: calc(50% - 24px); } #vpered { right: 10px; top: calc(50% - 24px); } #zakryt { right: 10px; top: 10px; }
+  body.temnaya { background: #12141c; color: #eef0f6; }
+  .temnaya h1 { color: #eef0f6; }
+  .temnaya a { color: #9db7ff; }
+  .temnaya figure, .temnaya #panel { background: #1c1f2b; border-color: #333849; }
+  .temnaya .stroka button, .temnaya select, .temnaya #nastroyki, .temnaya .serdce, .temnaya #panel button, .temnaya details, .temnaya details[open], .temnaya summary { background: #262a39; color: #eef0f6; border-color: #3b4054; }
+  .temnaya #panel button.vybrana { background: #ffd166; color: #1b1b1b; }
+  .temnaya summary { border: 0; }
+  .temnaya .glavnaya { background: #3b5bdb; }
+  /* ТЕЛЕФОН */
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    h1 { font-size: 36px; }
+    #galereya { grid-template-columns: 1fr; }
+    #akkaunt { max-width: 55vw; overflow: hidden; white-space: nowrap; }
+  }
+  /* ЛИЧНАЯ СТРАНИЦА И ВЫБОР РАЗМЕРА */
+  #pokazat[hidden] { display: none; }
+  #moya[hidden], #kabinet[hidden] { display: none; }
+  #moya { margin-bottom: 16px; }
+  #kabinet { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+  .v-kabinete .panel-poiska, .v-kabinete #moya { display: none; }
+  .dobavit { display: inline-block; cursor: pointer; }
+  .dobavit:focus-within { outline: 3px solid #ffd166; }
+  .dobavit input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .udalit { font-size: 14px; }
+  #razmery { border: 0; border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 24px 60px #0005; font-family: "Segoe UI", Arial, sans-serif; }
+  #razmery::backdrop { background: #0007; }
+  #razmery > button { display: flex; width: 100%; margin: 8px 0; }
+  /* КАРТОЧКА ПРОФИЛЯ */
+  .profil { flex-basis: 100%; display: flex; gap: 14px; align-items: center; justify-content: center; margin-bottom: 10px; text-align: left; font-family: "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
+  #bukva { width: 60px; height: 60px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #3b5bdb; color: #fff; font-size: 26px; font-weight: 600; }
+  /* КРУГЛЫЙ ЗНАЧОК ПРОФИЛЯ */
+  #akkaunt { width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff; color: #1e2a4a; border: 1px solid #d9dce5; box-shadow: 0 4px 14px #0000001f; }
+  #akkaunt:hover { background: #eef1fb; }
+  .temnaya #akkaunt { background: #262a39; color: #eef0f6; border-color: #3b4054; }
+  @media (max-width: 600px) { #akkaunt { max-width: none; } }
+  /* СНЕГ И ОТКРЫТКИ */
+  #sneg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+  #sneg-knopka { position: fixed; right: 16px; bottom: 16px; z-index: 20; }
+  #otkrytka { width: min(640px, 94vw); box-sizing: border-box; border: 0; border-radius: 20px; padding: 16px; text-align: center; }
+  #otkrytka canvas { max-width: 100%; max-height: 55vh; }
+  #otkrytka textarea { width: 100%; box-sizing: border-box; font: 16px "Segoe UI", Arial, sans-serif; padding: 8px; }
+  #bolshoe { touch-action: pan-y pinch-zoom; }
+  .v-kabinete #glavnye, .v-kabinete #istoriya { display: none; }
+  #albomy { flex-basis: 100%; } #albomy[hidden] { display: none; }
+  #galereya.tolko-g figure[data-forma="v"], #galereya.tolko-v figure[data-forma="g"] { display: none; }
+  #holst { touch-action: none; cursor: move; }
+  #prosmotr #svedeniya { position: fixed; left: 8px; right: 8px; bottom: 8px; margin: 0; color: #fff; font: 14px "Segoe UI", sans-serif; }
+  #prosmotr #svedeniya a { color: #9db7ff; } #prosmotr #pokaz { left: 10px; top: 10px; }
+</style>
+</head>
+<body>
+<h1>Lumora</h1>
+<p id="otschet"></p>
+<div class="panel-poiska">
+  <div class="poisk">
+    <input id="zapros" type="search" placeholder="Что найти? Например: red car" aria-label="Поиск фото">
+    <button id="iskat" aria-label="Найти" title="Найти"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </div>
+  <button id="nastroyki" aria-label="Меню настроек" title="Настройки" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</div>
+<div id="glavnye" class="stroka">
+  <button id="sluchajnoe">Случайное фото</button>
+  <button id="k-izbrannomu">♥ Избранное</button>
+  <select id="forma-foto" aria-label="Форма фото">
+    <option value="">Все формы</option><option value="tolko-v">Вертикальные</option><option value="tolko-g">Горизонтальные</option>
+  </select>
+</div>
+<div id="istoriya" class="stroka"></div>
+<div id="kabinet" hidden>
+  <div id="albomy" class="stroka" hidden>
+    <select id="albom-filtr" aria-label="Альбом"></select>
+    <input id="albom-imya" placeholder="Новый альбом" maxlength="30">
+    <button id="albom-sozdat">Создать</button>
+    <button id="albom-imenovat">Переименовать</button>
+    <button id="albom-udalit">Удалить альбом</button>
+    <button id="kopiya">Сохранить копию</button>
+    <label>Загрузить копию <input type="file" id="iz-kopii" accept=".json"></label>
+  </div>
+  <div class="profil">
+    <div id="bukva" aria-hidden="true"></div>
+    <div><strong id="profil-imya"></strong><br><span id="profil-pochta"></span></div>
+  </div>
+  <button class="serdce" id="domoj">← На главную</button>
+  <button class="serdce" id="v-izbrannoe">♥ Избранное</button>
+  <button class="serdce" id="v-moi">Мои фото</button>
+  <label class="glavnaya dobavit">+ Добавить фото<input id="dobavit-foto" type="file" accept="image/*" multiple></label>
+  <button class="serdce" id="vyjti">Выйти</button>
+</div>
+<div id="panel" hidden>
+  <p>Оформление:</p>
+  <button id="tema-knopka">Тёмная тема</button>
+  <p>Категории:</p>
+  <nav id="kategorii"></nav>
+</div>
+<div>
+  <button id="pokazat" class="glavnaya">Показать картинки</button>
+</div>
+<p id="status">Загружаю картинки...</p>
+<div id="galereya"></div>
+
+<script>
+  // КАТЕГОРИИ: название кнопки и что искать (на английском). Ключ не нужен
+  const KATEGORII = {
+    "Природа": ["mountain landscape", "waterfall"],
+    "Животные": ["cute animals"],
+    "Города": ["city skyline night"],
+    "Космос": ["nebula"],
+    "Все": ["cat", "mountain", "sports car", "flowers", "city skyline", "beach", "galaxy", "dog", "castle", "fruit",
+      "butterfly", "waterfall", "airplane", "architecture", "sunset", "horse"],
+    "Ёлки": ["christmas tree"],
+    "Санта": ["santa claus"],
+    "Снеговики": ["snowman"],
+    "Игрушки": ["christmas ornament", "christmas decorations"],
+    "Салюты": ["new year fireworks"],
+    "Зима": ["winter forest snow"],
+    "Сладости": ["gingerbread christmas"]
+  };
+  let TEMY = KATEGORII["Все"];
+
+  const knopka = document.getElementById("pokazat");
+  const status = document.getElementById("status");
+  const galereya = document.getElementById("galereya");
+  const pokazannye = new Set();
+  let tema = 0, smeschenie = 0;
+
+
+  async function skachatFoto(adres, imya) {
+    try {
+      const otvet = await fetch(adres);
+      if (!otvet.ok) throw new Error();
+      const ssylka = document.createElement("a");
+      ssylka.href = URL.createObjectURL(await otvet.blob());
+      ssylka.download = imya;
+      ssylka.click();
+    } catch (e) {
+      window.open(adres, "_blank");
+    }
+  }
+
+  const ktoVoshel = () => { try { return localStorage.getItem("sejchas_pochta"); } catch (e) { return null; } };
+  function izbrannoe() {
+    try { return JSON.parse(localStorage.getItem("izbrannoe:" + ktoVoshel())) || []; } catch (e) { return []; }
+  }
+
+  function dobavit(stranica) {
+    const info = stranica.imageinfo && stranica.imageinfo[0];
+    if (!info || !info.thumburl || pokazannye.has(stranica.pageid)) return;
+    pokazannye.add(stranica.pageid);
+
+    const karta = document.createElement("figure");
+    const img = document.createElement("img");
+    img.alt = "Новогоднее фото";
+    img.loading = "lazy";
+    let popytka = 0;
+    img.onerror = () => {
+      popytka++;
+      if (popytka > 3) { karta.remove(); return; }
+      setTimeout(() => { img.src = info.thumburl; }, popytka * 2000);
+    };
+    const forma = (w, h) => karta.dataset.forma = w >= h ? "g" : "v";
+    if (info.width && info.height) forma(info.width, info.height);
+    img.onload = () => forma(img.naturalWidth, img.naturalHeight);
+    img.src = info.thumburl;
+
+    const skachat = document.createElement("button");
+    skachat.className = "glavnaya";
+    skachat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Скачать';
+    const konec = info.url.split(".").pop().toLowerCase();
+    skachat.onclick = () => vybratRazmer(info, `foto-${stranica.pageid}.${info.url.startsWith("data:") ? "jpg" : konec}`);
+
+    const avtor = document.createElement("a");
+    avtor.href = info.descriptionurl;
+    avtor.target = "_blank";
+    avtor.textContent = "Автор и лицензия";
+
+    const serdce = document.createElement("button");
+    serdce.className = "serdce";
+    serdce.setAttribute("aria-label", "В избранное");
+    const otmetit = () => {
+      const est = izbrannoe().some(f => f.pageid === stranica.pageid);
+      serdce.textContent = est ? "♥" : "♡";
+      serdce.setAttribute("aria-pressed", est);
+    };
+    serdce.onclick = () => {
+      if (!ktoVoshel()) { document.getElementById("akkaunt").click(); return; }
+      let spisok = izbrannoe();
+      if (spisok.some(f => f.pageid === stranica.pageid)) spisok = spisok.filter(f => f.pageid !== stranica.pageid);
+      else spisok.push({ pageid: stranica.pageid, info });
+      try { localStorage.setItem("izbrannoe:" + ktoVoshel(), JSON.stringify(spisok)); }
+      catch (e) { status.textContent = "Браузер не дал сохранить."; }
+      otmetit();
+    };
+    otmetit();
+    karta.foto = info;
+    const otkr = document.createElement("button");
+    otkr.className = "serdce"; otkr.textContent = "Открытка";
+    otkr.onclick = () => sdelatOtkrytku(info);
+    karta.append(img, serdce, skachat, otkr, avtor);
+    galereya.append(karta);
+  }
+
+  knopka.onclick = async () => {
+    knopka.disabled = true;
+    status.textContent = "Загружаю...";
+    try {
+      // запрос одной темы
+      const naiti = async (slova, skolko) => {
+        const parametry = new URLSearchParams({
+          action: "query", format: "json", origin: "*",
+          generator: "search", gsrnamespace: "6",
+          gsrsearch: "filetype:bitmap " + slova,
+          gsrlimit: skolko, gsroffset: smeschenie,
+          prop: "imageinfo", iiprop: "url|size", iiurlwidth: "500"
+        });
+        const otvet = await fetch("https://commons.wikimedia.org/w/api.php?" + parametry);
+        if (!otvet.ok) throw new Error("код " + otvet.status);
+        const dannye = await otvet.json();
+        if (dannye.error) throw new Error(dannye.error.info);
+        return Object.values(dannye.query ? dannye.query.pages : {});
+      };
+
+      // во вкладке «Все» берём понемногу из 8 тем сразу и перемешиваем
+      const vse = TEMY === KATEGORII["Все"];
+      const porciya = vse ? TEMY.slice(tema, tema + 8) : [TEMY[tema]];
+      const otvety = await Promise.all(porciya.map(t => naiti(t, vse ? 5 : 40)));
+      otvety.flat().sort(() => Math.random() - 0.5).forEach(dobavit);
+
+      // в следующий раз берём следующие темы
+      tema += porciya.length;
+      if (tema >= TEMY.length) { tema = 0; smeschenie += vse ? 5 : 40; }
+
+      status.textContent = galereya.children.length
+        ? "Показано картинок: " + galereya.children.length
+        : "Ничего не нашлось. Попробуй другие слова, лучше по-английски.";
+      knopka.textContent = "Показать ещё";
+      knopka.disabled = smeschenie >= 9960;
+    } catch (oshibka) {
+      status.textContent = "Не получилось: " + oshibka.message + ". Подожди минуту и нажми ещё раз.";
+      knopka.disabled = false;
+    }
+    galereya.after(status, knopka);
+  };
+
+  // РАЗДЕЛЫ: название кнопки и что искать
+  const RAZDELY = {
+ "Животные": {
+  "Кошки": "cat",
+  "Собаки": "dog",
+  "Лошади": "horse",
+  "Птицы": "bird",
+  "Рыбы": "fish",
+  "Бабочки": "butterfly",
+  "Львы": "lion",
+  "Тигры": "tiger",
+  "Медведи": "bear",
+  "Слоны": "elephant",
+  "Лисы": "red fox",
+  "Дельфины": "dolphin",
+  "Насекомые": "insect",
+  "Рептилии": "reptile"
+ },
+ "Природа": {
+  "Горы": "mountain",
+  "Водопады": "waterfall",
+  "Реки": "river",
+  "Озёра": "lake",
+  "Океан": "ocean",
+  "Пляжи": "beach",
+  "Леса": "forest",
+  "Пустыни": "desert",
+  "Вулканы": "volcano",
+  "Закаты": "sunset",
+  "Небо": "clouds sky",
+  "Молнии": "lightning",
+  "Северное сияние": "aurora borealis"
+ },
+ "Растения": {
+  "Цветы": "flowers",
+  "Розы": "rose flower",
+  "Подсолнухи": "sunflower",
+  "Деревья": "tree",
+  "Грибы": "mushroom",
+  "Кактусы": "cactus",
+  "Сады": "garden"
+ },
+ "Транспорт": {
+  "Машины": "car",
+  "Спорткары": "sports car",
+  "Мотоциклы": "motorcycle",
+  "Велосипеды": "bicycle",
+  "Поезда": "train",
+  "Самолёты": "airplane",
+  "Вертолёты": "helicopter",
+  "Корабли": "ship",
+  "Тракторы": "tractor"
+ },
+ "Места": {
+  "Города мира": "city skyline",
+  "Замки": "castle",
+  "Мосты": "bridge",
+  "Маяки": "lighthouse",
+  "Храмы": "temple",
+  "Небоскрёбы": "skyscraper",
+  "Деревни": "village",
+  "Музеи": "museum building",
+  "Парки": "park",
+  "Острова": "island"
+ },
+ "Еда": {
+  "Фрукты": "fruit",
+  "Овощи": "vegetables",
+  "Выпечка": "bread bakery",
+  "Торты": "cake",
+  "Пицца": "pizza",
+  "Суши": "sushi",
+  "Кофе": "coffee cup",
+  "Напитки": "drinks"
+ },
+ "Спорт": {
+  "Футбол": "football match",
+  "Баскетбол": "basketball game",
+  "Хоккей": "ice hockey",
+  "Теннис": "tennis player",
+  "Плавание": "swimming competition",
+  "Лыжи": "skiing",
+  "Скейтбординг": "skateboarding",
+  "Гимнастика": "gymnastics",
+  "Шахматы": "chess"
+ },
+ "Наука и техника": {
+  "Космонавты": "astronaut",
+  "Планеты": "planet",
+  "Галактики": "galaxy",
+  "Ракеты": "rocket launch",
+  "Роботы": "robot",
+  "Компьютеры": "computer",
+  "Телефоны": "smartphone",
+  "Микромир": "microscope image"
+ },
+ "Культура и хобби": {
+  "Музыка": "musical instruments",
+  "Танцы": "dance",
+  "Театр": "theatre stage",
+  "Архитектура": "architecture",
+  "Книги": "books library",
+  "Мода": "fashion dress",
+  "Игрушки для детей": "toys",
+  "Рыбалка": "fishing",
+  "Походы": "camping tent"
+ },
+ "Праздники и сезоны": {
+  "Весна": "spring blossom",
+  "Лето": "summer landscape",
+  "Осень": "autumn leaves",
+  "Зимние пейзажи": "winter landscape",
+  "День рождения": "birthday cake",
+  "Свадьбы": "wedding",
+  "Пасха": "easter eggs",
+  "Хэллоуин": "halloween pumpkin",
+  "Фейерверки": "fireworks"
+ }
+};
+
+  // значки разделов
+  const ZNACHKI = {
+ "Животные": "M12 13c-3 0-6 4-4 6s3 0 4 0 2 2 4 0-1-6-4-6zM5 9v2M9 5v2M15 5v2M19 9v2",
+ "Природа": "M3 19l6-11 4 7 2-3 6 7z",
+ "Растения": "M12 21v-9M12 12C6 12 5 7 5 4c5 0 7 3 7 8zM12 14c5 0 7-3 7-7-5 0-7 3-7 7z",
+ "Транспорт": "M5 16v3M19 16v3M3 16v-4l2-6h14l2 6v4zM3 12h18",
+ "Места": "M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 8a2 2 0 100 4 2 2 0 000-4",
+ "Еда": "M6 3v7a2 2 0 004 0V3M8 3v18M17 21V3c-3 2-4 6-3 10h3",
+ "Спорт": "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18",
+ "Наука и техника": "M9 3h6M10 3v6l-5 10a1 1 0 001 2h12a1 1 0 001-2l-5-10V3M8 15h8",
+ "Культура и хобби": "M9 18V5l11-2v13M9 18a3 2 0 11-6 0 3 2 0 016 0M20 16a3 2 0 11-6 0 3 2 0 016 0",
+ "Праздники и сезоны": "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.400 9.4l6-.8z"
+};
+
+  // создаём кнопки категорий
+  const menyu = document.getElementById("kategorii");
+  function knopkaKategorii(imya, temy, kuda) {
+    const b = document.createElement("button");
+    b.textContent = imya;
+    if (imya === "Все") b.className = "vybrana";
+    b.onclick = () => {
+      if (status.textContent === "Загружаю...") return;
+      menyu.querySelector(".vybrana")?.classList.remove("vybrana");
+      b.classList.add("vybrana");
+      TEMY = temy;
+      tema = 0;
+      smeschenie = 0;
+      pokazannye.clear();
+      galereya.replaceChildren();
+      knopka.disabled = false;
+      knopka.click();
+    };
+    kuda.append(b);
+  }
+  // сначала новогодние, потом разделы, которые открываются по клику
+  for (const imya in KATEGORII) {
+    if (!["Природа", "Животные", "Города", "Космос"].includes(imya)) knopkaKategorii(imya, KATEGORII[imya], menyu);
+  }
+  for (const razdel in RAZDELY) {
+    const d = document.createElement("details");
+    const zagolovok = document.createElement("summary");
+    zagolovok.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZNACHKI[razdel]}"/></svg><span></span>`;
+    zagolovok.querySelector("span").textContent = razdel;
+    d.append(zagolovok);
+    for (const imya in RAZDELY[razdel]) knopkaKategorii(imya, [RAZDELY[razdel][imya]], d);
+    menyu.append(d);
+  }
+
+  // настройки: открыть и закрыть
+  const panel = document.getElementById("panel");
+  const knopkaMenyu = document.getElementById("nastroyki");
+  function otkrytMenyu(otkryt) {
+    panel.hidden = !otkryt;
+    knopkaMenyu.setAttribute("aria-expanded", otkryt);
+  }
+  knopkaMenyu.onclick = () => otkrytMenyu(panel.hidden);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") otkrytMenyu(false); });
+
+  // поиск своих фото
+  const zapros = document.getElementById("zapros");
+  async function iskat() {
+    let slova = perevesti(zapros.value.trim());
+    // чего нет в словаре, ищем в Викиданных
+    if (/[а-яё]/i.test(slova)) {
+      try {
+        const o = await fetch("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbsearchentities&language=ru&uselang=en&limit=1&search=" + encodeURIComponent(zapros.value.trim()));
+        slova = (await o.json()).search?.[0]?.label || slova;
+      } catch (e) {}
+    }
+    if (!slova || status.textContent === "Загружаю...") return;
+    menyu.querySelector(".vybrana")?.classList.remove("vybrana");
+    zapomnit(zapros.value.trim());
+    TEMY = [slova];
+    tema = 0;
+    smeschenie = 0;
+    pokazannye.clear();
+    galereya.replaceChildren();
+    knopka.disabled = false;
+    knopka.click();
+  }
+  document.getElementById("iskat").onclick = iskat;
+  zapros.onkeydown = (e) => { if (e.key === "Enter") iskat(); };
+
+  knopka.textContent = "Показать ещё";
+  knopka.click();
+</script>
+<!-- РЕГИСТРАЦИЯ И ВХОД (учебная: всё хранится только в этом браузере) -->
+<button id="akkaunt" aria-label="Войти" title="Войти"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></button>
+<dialog id="vhod">
+  <form id="forma">
+    <h2 id="zagolovok">Регистрация</h2>
+    <input id="r-imya" placeholder="Имя" maxlength="30" autocomplete="name">
+    <input id="r-pochta" type="email" placeholder="Почта" required autocomplete="email">
+    <input id="r-parol" type="password" placeholder="Пароль (от 6 символов)" minlength="6" required>
+    <p id="r-status" role="status"></p>
+    <button id="r-ok">Зарегистрироваться</button>
+    <button type="button" class="vtoraya" id="r-smena">У меня уже есть аккаунт</button>
+    <button type="button" class="vtoraya" id="r-zakryt">Закрыть</button>
+  </form>
+</dialog>
+<script>
+(() => {
+  const el = (id) => document.getElementById(id);
+  const chitat = (klyuch) => { try { return JSON.parse(localStorage.getItem(klyuch)); } catch (e) { return null; } };
+  let novyj = true;
+
+  // пароль не хранится как есть: вместо него сохраняется его «отпечаток»
+  async function otpechatok(tekst) {
+    const bajty = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tekst));
+    return Array.from(new Uint8Array(bajty), b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function pokazat() {
+    const kto = localStorage.getItem("sejchas_pochta") && chitat("sejchas");
+    const podpis = kto ? "Мой профиль" : "Войти";
+    el("akkaunt").title = podpis;
+    el("akkaunt").setAttribute("aria-label", podpis);
+    document.dispatchEvent(new Event("akkaunt"));
+  }
+
+  function rezhim(registraciya) {
+    novyj = registraciya;
+    el("zagolovok").textContent = novyj ? "Регистрация" : "Вход";
+    el("r-imya").hidden = !novyj;
+    el("r-imya").required = novyj;
+    el("r-ok").textContent = novyj ? "Зарегистрироваться" : "Войти";
+    el("r-smena").textContent = novyj ? "У меня уже есть аккаунт" : "Создать аккаунт";
+    el("r-status").textContent = "";
+  }
+
+  el("akkaunt").onclick = () => {
+    if (localStorage.getItem("sejchas_pochta")) { document.dispatchEvent(new Event("profil")); return; }
+    el("forma").reset();
+    rezhim(true);
+    el("vhod").showModal();
+  };
+  el("vyjti").onclick = () => { localStorage.removeItem("sejchas"); localStorage.removeItem("sejchas_pochta"); pokazat(); };
+  el("r-smena").onclick = () => rezhim(!novyj);
+  el("r-zakryt").onclick = () => el("vhod").close();
+
+  el("forma").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const pochta = el("r-pochta").value.trim().toLowerCase();
+      const lyudi = chitat("polzovateli") || {};
+      const hesh = await otpechatok(pochta + ":" + el("r-parol").value);
+      if (novyj) {
+        if (Object.hasOwn(lyudi, pochta)) { el("r-status").textContent = "Такая почта уже зарегистрирована."; return; }
+        lyudi[pochta] = { imya: el("r-imya").value.trim(), hesh };
+        localStorage.setItem("polzovateli", JSON.stringify(lyudi));
+      } else if (!Object.hasOwn(lyudi, pochta) || lyudi[pochta].hesh !== hesh) {
+        el("r-status").textContent = "Неверная почта или пароль.";
+        return;
+      }
+      localStorage.setItem("sejchas", JSON.stringify(lyudi[pochta].imya));
+      localStorage.setItem("sejchas_pochta", pochta);
+      el("vhod").close();
+      pokazat();
+    } catch (oshibka) {
+      el("r-status").textContent = "Браузер не дал сохранить данные.";
+    }
+  };
+  pokazat();
+})();
+</script>
+<dialog id="razmery">
+  <h3>Какой размер скачать?</h3>
+  <button class="glavnaya" data-shirina="960">Для телефона</button>
+  <button class="glavnaya" data-shirina="1920">Для компьютера</button>
+  <button class="glavnaya" data-shirina="0">Оригинал</button>
+  <form method="dialog"><button class="serdce">Отмена</button></form>
+</dialog>
+<dialog id="prosmotr" aria-label="Просмотр фото">
+  <img id="bolshoe" alt="Фото крупно">
+  <button id="nazad" aria-label="Назад">‹</button>
+  <button id="vpered" aria-label="Вперёд">›</button>
+  <button id="zakryt" aria-label="Закрыть">×</button>
+  <button id="pokaz" aria-label="Слайд-шоу">▶</button>
+  <p id="svedeniya"></p>
+</dialog>
+<script>
+// адрес картинки нужной ширины (0 = оригинал)
+function adresRazmera(info, shirina) {
+  if (!shirina || !info.width || info.width <= shirina || info.url.startsWith("data:")) return info.url;
+  return info.thumburl.replace(/\/\d+px-/, "/" + shirina + "px-");
+}
+function vybratRazmer(info, imya) {
+  const okno = document.getElementById("razmery");
+  okno.querySelectorAll("[data-shirina]").forEach(b => {
+    b.onclick = () => { okno.close(); skachatFoto(adresRazmera(info, Number(b.dataset.shirina)), imya); };
+  });
+  okno.showModal();
+}
+
+// поиск на русском: частые слова переводим на английский
+function perevesti(tekst) {
+  const slovar = { "кот": "cat", "кошка": "cat", "кошки": "cat", "собака": "dog", "щенок": "puppy", "котенок": "kitten",
+    "машина": "car", "цветок": "flower", "гора": "mountain", "море": "sea", "лес": "forest", "город": "city",
+    "небо": "sky", "снег": "snow", "зима": "winter", "ёлка": "christmas tree", "елка": "christmas tree",
+    "лошадь": "horse", "птица": "bird", "самолет": "airplane", "корабль": "ship", "замок": "castle",
+    "закат": "sunset", "космос": "space", "планета": "planet", "еда": "food", "яблоко": "apple", "панда": "panda",
+    "тигр": "tiger", "лев": "lion", "волк": "wolf", "медведь": "bear", "река": "river", "мост": "bridge",
+    "красный": "red", "красная": "red", "синий": "blue", "белый": "white", "черный": "black" };
+  for (const razdel in RAZDELY)
+    for (const imya in RAZDELY[razdel]) slovar[imya.toLowerCase()] ??= RAZDELY[razdel][imya];
+  const vsyo = tekst.toLowerCase();
+  if (Object.hasOwn(slovar, vsyo)) return slovar[vsyo];
+  return vsyo.split(/\s+/).map(s => Object.hasOwn(slovar, s) ? slovar[s] : s).join(" ");
+}
+
+// ЛИЧНАЯ СТРАНИЦА: избранное и свои фото (только после входа)
+const kabinet = document.getElementById("kabinet");
+const zagolovokSajta = document.querySelector("h1");
+const nazvanie = zagolovokSajta.textContent;
+
+// свои фото хранятся в базе браузера (IndexedDB)
+function baza(rezhim, delo) {
+  return new Promise((gotovo, oshibka) => {
+    const otkr = indexedDB.open("galereya", 1);
+    otkr.onupgradeneeded = () => otkr.result.createObjectStore("foto", { keyPath: "id" });
+    otkr.onerror = () => oshibka(otkr.error);
+    otkr.onsuccess = () => {
+      const t = otkr.result.transaction("foto", rezhim);
+      const z = delo(t.objectStore("foto"));
+      t.oncomplete = () => { otkr.result.close(); gotovo(z.result); };
+      t.onabort = () => { otkr.result.close(); oshibka(t.error); };
+    };
+  });
+}
+
+function spisokAlbomov() {
+  try { return JSON.parse(localStorage.getItem("albomy:" + ktoVoshel())) || []; } catch (e) { return []; }
+}
+function sohranit(klyuch, chto) {
+  try { localStorage.setItem(klyuch, JSON.stringify(chto)); } catch (e) { status.textContent = "Браузер не дал сохранить."; }
+}
+function ochistit() {
+  document.getElementById("albomy").hidden = true;
+  menyu.querySelector(".vybrana")?.classList.remove("vybrana");
+  pokazannye.clear();
+  galereya.replaceChildren();
+  knopka.hidden = true;
+}
+
+function pokazatIzbrannoe() {
+  ochistit();
+  const spisok = izbrannoe(), albomy = spisokAlbomov();
+  const filtr = document.getElementById("albom-filtr");
+  const vybran = albomy.includes(filtr.value) ? filtr.value : "";
+  filtr.replaceChildren(new Option("Всё избранное", ""), ...albomy.map(a => new Option(a, a)));
+  filtr.value = vybran;
+  document.getElementById("albomy").hidden = false;
+  spisok.filter(f => !vybran || f.albom === vybran).forEach(f => {
+    dobavit({ pageid: f.pageid, imageinfo: [f.info] });
+    const v = document.createElement("select");
+    v.setAttribute("aria-label", "Положить в альбом");
+    v.append(new Option("Без альбома", ""), ...albomy.map(a => new Option(a, a)));
+    v.value = f.albom || "";
+    v.onchange = () => {
+      const novyj = izbrannoe();
+      const foto = novyj.find(x => x.pageid === f.pageid);
+      if (foto) foto.albom = v.value;
+      sohranit("izbrannoe:" + ktoVoshel(), novyj);
+      pokazatIzbrannoe();
+    };
+    galereya.lastElementChild.append(v);
+  });
+  status.textContent = spisok.length ? "В избранном: " + spisok.length : "Пока пусто. Нажми ♡ под фото на главной.";
+}
+
+async function pokazatMoi() {
+  ochistit();
+  try {
+    const vse = await baza("readonly", x => x.getAll());
+    const moi = vse.filter(f => f.hozyain === ktoVoshel());
+    galereya.replaceChildren();
+    pokazannye.clear();
+    moi.forEach(f => {
+      dobavit({ pageid: f.id, imageinfo: [{ url: f.adres, thumburl: f.adres, descriptionurl: "#", width: f.shirina }] });
+      const karta = galereya.lastElementChild;
+      karta.querySelector("a").remove();
+      karta.querySelector(".serdce").remove();
+      const udalit = document.createElement("button");
+      udalit.textContent = "Удалить";
+      udalit.className = "serdce udalit";
+      udalit.onclick = async () => { await baza("readwrite", x => x.delete(f.id)); pokazatMoi(); };
+      karta.append(udalit);
+    });
+    status.textContent = moi.length ? "Моих фото: " + moi.length : "Пока пусто. Нажми «Добавить фото».";
+  } catch (e) {
+    status.textContent = "Браузер не дал открыть хранилище.";
+  }
+}
+
+document.getElementById("dobavit-foto").onchange = async (e) => {
+  status.textContent = "Добавляю...";
+  try {
+    for (const fayl of e.target.files) {
+      const k = await createImageBitmap(fayl);
+      const m = Math.min(1, 1920 / Math.max(k.width, k.height));
+      const h = document.createElement("canvas");
+      h.width = Math.round(k.width * m);
+      h.height = Math.round(k.height * m);
+      h.getContext("2d").drawImage(k, 0, 0, h.width, h.height);
+      const foto = { id: crypto.randomUUID(), hozyain: ktoVoshel(), adres: h.toDataURL("image/jpeg", 0.9), shirina: h.width };
+      await baza("readwrite", x => x.put(foto));
+    }
+    await pokazatMoi();
+  } catch (oshibka) {
+    status.textContent = "Не получилось добавить это фото.";
+  }
+  e.target.value = "";
+};
+
+function otkrytStranicu(chto) {
+  if (status.textContent === "Загружаю...") return;
+  document.body.classList.add("v-kabinete");
+  kabinet.hidden = false;
+  zagolovokSajta.textContent = "Мой профиль";
+  let imya = "";
+  try { imya = JSON.parse(localStorage.getItem("sejchas")) || ""; } catch (e) {}
+  document.getElementById("profil-imya").textContent = imya;
+  document.getElementById("profil-pochta").textContent = ktoVoshel();
+  document.getElementById("bukva").textContent = (imya || ktoVoshel()).charAt(0).toUpperCase();
+  chto();
+}
+function zakrytStranicu() {
+  document.body.classList.remove("v-kabinete");
+  kabinet.hidden = true;
+  zagolovokSajta.textContent = nazvanie;
+  knopka.hidden = false;
+}
+const glavnaya = () => [...menyu.querySelectorAll("button")].find(b => b.textContent === "Все").click();
+
+document.addEventListener("profil", () => otkrytStranicu(pokazatIzbrannoe));
+document.getElementById("v-izbrannoe").onclick = pokazatIzbrannoe;
+document.getElementById("v-moi").onclick = pokazatMoi;
+document.getElementById("domoj").onclick = glavnaya;
+// выбор категории тоже возвращает на главную
+knopka.addEventListener("click", zakrytStranicu);
+
+document.addEventListener("akkaunt", () => {
+  if (!kabinet.hidden && !ktoVoshel()) { status.textContent = ""; glavnaya(); }
+  galereya.querySelectorAll(".serdce[aria-pressed]").forEach((b) => {
+    const foto = b.closest("figure").foto;
+    const est = izbrannoe().some(f => f.info.url === foto.url);
+    b.textContent = est ? "♥" : "♡";
+    b.setAttribute("aria-pressed", est);
+  });
+});
+
+// тёмная тема (запоминается)
+const temaKnopka = document.getElementById("tema-knopka");
+function temnaya(da) {
+  document.body.classList.toggle("temnaya", da);
+  temaKnopka.textContent = da ? "Светлая тема" : "Тёмная тема";
+}
+temaKnopka.onclick = () => {
+  const da = !document.body.classList.contains("temnaya");
+  temnaya(da);
+  try { localStorage.setItem("temnaya", da ? "1" : ""); } catch (e) {}
+};
+try { temnaya(!!localStorage.getItem("temnaya")); } catch (e) {}
+
+// крупный просмотр со стрелками
+const prosmotr = document.getElementById("prosmotr");
+let nomer = 0;
+const vidimye = () => [...galereya.children].filter(k => k.offsetParent);
+function otkryt(n) {
+  const karty = vidimye();
+  if (!karty.length) return;
+  nomer = (n + karty.length) % karty.length;
+  const info = karty[nomer].foto;
+  document.getElementById("bolshoe").src = info.width > 1920 ? info.thumburl.replace(/\/\d+px-/, "/1920px-") : info.url;
+  if (!prosmotr.open) prosmotr.showModal();
+}
+galereya.addEventListener("click", (e) => {
+  if (e.target.tagName === "IMG") otkryt(vidimye().indexOf(e.target.closest("figure")));
+});
+document.getElementById("nazad").onclick = () => otkryt(nomer - 1);
+document.getElementById("vpered").onclick = () => otkryt(nomer + 1);
+document.getElementById("zakryt").onclick = () => prosmotr.close();
+prosmotr.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") otkryt(nomer - 1);
+  if (e.key === "ArrowRight") otkryt(nomer + 1);
+});
+</script>
+<canvas id="sneg" aria-hidden="true"></canvas>
+<button id="sneg-knopka" class="glavnaya"></button>
+<dialog id="otkrytka" aria-label="Открытка">
+  <canvas id="holst"></canvas>
+  <div class="stroka">
+    <select id="gotovye" aria-label="Готовые поздравления">
+      <option value="">Готовые поздравления</option>
+      <option>С Новым годом!</option>
+      <option>С Новым годом! Пусть сбудутся все мечты!</option>
+      <option>Счастья, здоровья и удачи в новом году!</option>
+      <option>С Рождеством! Тепла и уюта вашему дому!</option>
+    </select>
+    <select id="shrift" aria-label="Шрифт">
+      <option value="Lobster">Праздничный</option>
+      <option value="Georgia">Классический</option>
+      <option value="Arial">Простой</option>
+      <option value="Comic Sans MS">Весёлый</option>
+    </select>
+    <select id="mesto" aria-label="Место для текста">
+      <option value="niz">Текст внизу</option>
+      <option value="centr">Текст в центре</option>
+      <option value="verh">Текст вверху</option>
+    </select>
+    <label>Цвет <input type="color" id="cvet" value="#ffffff"></label>
+  </div>
+  <div class="stroka">
+    <button class="naklejka" aria-label="Добавить ёлку">🎄</button>
+    <button class="naklejka" aria-label="Добавить снежинку">❄️</button>
+    <button class="naklejka" aria-label="Добавить подарок">🎁</button>
+    <button class="naklejka" aria-label="Добавить звезду">⭐</button>
+    <button id="ubrat">Убрать наклейку</button>
+  </div>
+  <textarea id="pozdravlenie" rows="2" maxlength="120" aria-label="Поздравление">С Новым годом!</textarea>
+  <p id="otk-status" role="status"></p>
+  <button class="glavnaya" id="otk-skachat">Скачать открытку</button>
+  <button class="glavnaya" id="otk-podelitsya">Поделиться</button>
+  <button class="glavnaya" id="otk-ssylka">Ссылка на открытку</button>
+  <form method="dialog"><button class="serdce">Закрыть</button></form>
+</dialog>
+<script>
+// ОТКРЫТКА: фото + текст на холсте
+const holst = document.getElementById("holst"), pozdravlenie = document.getElementById("pozdravlenie");
+let adresOtkrytki = "", fotoOtkrytki = null, zakaz = 0, naklejki = [], tashchim = null;
+function narisovat() {
+  if (!fotoOtkrytki) return;
+  const g = holst.getContext("2d"), w = holst.width = fotoOtkrytki.width, h = holst.height = fotoOtkrytki.height;
+  g.drawImage(fotoOtkrytki, 0, 0);
+  const r = Math.round(Math.min(w / 12, h / 9));
+  const shrift = document.getElementById("shrift").value;
+  g.font = r + 'px "' + shrift + '", serif';
+  g.textAlign = "center";
+  const stroki = [];
+  pozdravlenie.value.split("\n").forEach(abzac => {
+    let stroka = "";
+    abzac.split(" ").forEach(slovo => {
+      const proba = stroka ? stroka + " " + slovo : slovo;
+      if (stroka && g.measureText(proba).width > w * 0.9) { stroki.push(stroka); stroka = slovo; }
+      else stroka = proba;
+    });
+    stroki.push(stroka);
+  });
+  const cvet = document.getElementById("cvet").value, mesto = document.getElementById("mesto").value;
+  const yarkost = [1, 3, 5].reduce((sum, i, n) => sum + parseInt(cvet.substr(i, 2), 16) * [0.3, 0.6, 0.1][n], 0);
+  const vysota = (stroki.length - 1) * r * 1.2;
+  const nizhnyaya = mesto === "verh" ? r * 1.3 + vysota : mesto === "centr" ? h / 2 + vysota / 2 + r / 3 : h - r * 0.6;
+  g.fillStyle = cvet; g.shadowColor = yarkost < 128 ? "#fff" : "#000"; g.shadowBlur = r / 3;
+  stroki.forEach((t, i) => g.fillText(t, w / 2, nizhnyaya - (stroki.length - 1 - i) * r * 1.2, w * 0.95));
+  g.shadowBlur = 0; g.fillStyle = "#000"; g.textBaseline = "middle";
+  g.font = Math.round(Math.min(w, h) / 6) + "px serif";
+  naklejki.forEach(n => g.fillText(n.znak, n.x * w, n.y * h));
+  g.textBaseline = "alphabetic";
+}
+async function sdelatOtkrytku(info) {
+  adresOtkrytki = adresRazmera(info, 960);
+  const moj = ++zakaz, st = document.getElementById("otk-status"), kn = document.getElementById("otk-skachat");
+  naklejki = []; fotoOtkrytki = null; holst.width = holst.height = 0; kn.disabled = true; document.getElementById("otk-podelitsya").disabled = true;
+  st.textContent = "Загружаю фото...";
+  document.getElementById("otkrytka").showModal();
+  try {
+    const otvet = await fetch(adresRazmera(info, 960));
+    if (!otvet.ok) throw new Error();
+    const k = await createImageBitmap(await otvet.blob());
+    await document.fonts.load("40px Lobster", pozdravlenie.value).catch(() => {});
+    if (moj !== zakaz) return;
+    fotoOtkrytki = k; narisovat(); kn.disabled = false; document.getElementById("otk-podelitsya").disabled = false; st.textContent = "";
+  } catch (e) { if (moj === zakaz) st.textContent = "Не получилось загрузить фото. Попробуй другое."; }
+}
+pozdravlenie.oninput = narisovat;
+document.getElementById("otk-skachat").onclick = () => holst.toBlob(b => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = "otkrytka.jpg"; a.click();
+}, "image/jpeg", 0.92);
+
+["shrift", "mesto", "cvet"].forEach(id => document.getElementById(id).oninput = async () => {
+  await document.fonts.load('40px "' + document.getElementById("shrift").value + '"', pozdravlenie.value).catch(() => {});
+  narisovat();
+});
+document.getElementById("gotovye").onchange = e => {
+  if (e.target.value) { pozdravlenie.value = e.target.value; narisovat(); }
+};
+document.getElementById("otk-podelitsya").onclick = () => holst.toBlob(async b => {
+  const st = document.getElementById("otk-status");
+  const fajly = [new File([b], "otkrytka.jpg", { type: "image/jpeg" })];
+  if (!navigator.canShare?.({ files: fajly })) {
+    st.textContent = "Этот браузер не умеет делиться картинкой. Скачай открытку и отправь её вручную.";
+    return;
+  }
+  try { await navigator.share({ files: fajly }); }
+  catch (e) { if (e.name !== "AbortError") st.textContent = "Не получилось поделиться. Скачай открытку."; }
+}, "image/jpeg", 0.92);
+
+document.querySelectorAll(".naklejka").forEach(b => b.onclick = () => {
+  naklejki.push({ znak: b.textContent, x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.4 });
+  narisovat();
+});
+document.getElementById("ubrat").onclick = () => { naklejki.pop(); narisovat(); };
+const tochka = e => { const p = holst.getBoundingClientRect(); return { x: (e.clientX - p.left) / p.width, y: (e.clientY - p.top) / p.height }; };
+holst.onpointerdown = e => {
+  const t = tochka(e);
+  tashchim = [...naklejki].reverse().find(n => Math.hypot(n.x - t.x, n.y - t.y) < 0.15);
+  if (tashchim) holst.setPointerCapture(e.pointerId);
+};
+holst.onpointermove = e => { if (tashchim) { Object.assign(tashchim, tochka(e)); narisovat(); } };
+holst.onpointerup = holst.onpointercancel = () => tashchim = null;
+
+// КНОПКИ НА ГЛАВНОЙ, АЛЬБОМЫ, ИСТОРИЯ
+const poId = id => document.getElementById(id);
+poId("forma-foto").onchange = e => galereya.className = e.target.value;
+poId("k-izbrannomu").onclick = () => ktoVoshel() ? otkrytStranicu(pokazatIzbrannoe) : poId("akkaunt").click();
+poId("albom-filtr").onchange = pokazatIzbrannoe;
+poId("albom-sozdat").onclick = () => {
+  const imya = poId("albom-imya").value.trim(), albomy = spisokAlbomov();
+  if (!imya || albomy.includes(imya)) return;
+  sohranit("albomy:" + ktoVoshel(), [...albomy, imya]);
+  poId("albom-imya").value = "";
+  pokazatIzbrannoe();
+};
+poId("sluchajnoe").onclick = async () => {
+  if (status.textContent === "Загружаю...") return;
+  const kn = poId("sluchajnoe");
+  kn.disabled = true;
+  status.textContent = "Ищу случайное фото...";
+  try {
+    // каждый раз другая тема и другое место в результатах, берём 50 штук
+    const temy = Object.values(RAZDELY).flatMap(r => Object.values(r));
+    const naiti = async sdvig => {
+      const p = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search",
+        gsrnamespace: "6", gsrlimit: 50, gsroffset: sdvig, prop: "imageinfo", iiprop: "url|size", iiurlwidth: 500,
+        gsrsearch: "filetype:bitmap " + temy[Math.floor(Math.random() * temy.length)] });
+      const o = await fetch("https://commons.wikimedia.org/w/api.php?" + p, { cache: "no-store" });
+      const vse = Object.values((await o.json()).query?.pages || {});
+      return vse.filter(f => f.imageinfo?.[0]?.thumburl && !pokazannye.has(f.pageid));
+    };
+    let novye = await naiti(Math.floor(Math.random() * 300));
+    if (!novye.length) novye = await naiti(0);
+    if (!novye.length) throw new Error();
+    poId("forma-foto").value = galereya.className = "";
+    dobavit(novye[Math.floor(Math.random() * novye.length)]);
+    galereya.prepend(galereya.lastElementChild);
+    status.textContent = "Показано картинок: " + galereya.children.length;
+    otkryt(0);
+  } catch (e) { status.textContent = "Не получилось найти фото. Попробуй ещё раз."; }
+  kn.disabled = false;
+};
+function pokazatIstoriyu() {
+  let spisok = [];
+  try { spisok = JSON.parse(localStorage.getItem("istoriya")) || []; } catch (e) {}
+  poId("istoriya").replaceChildren(...spisok.map(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    b.onclick = () => { poId("zapros").value = t; poId("iskat").click(); };
+    return b;
+  }));
+}
+function zapomnit(t) {
+  let spisok = [];
+  try { spisok = JSON.parse(localStorage.getItem("istoriya")) || []; } catch (e) {}
+  sohranit("istoriya", [t, ...spisok.filter(x => x !== t)].slice(0, 6));
+  pokazatIstoriyu();
+}
+pokazatIstoriyu();
+
+// СВАЙП в просмотре
+let startX = null, startY = 0;
+const krupno = document.getElementById("bolshoe");
+krupno.addEventListener("touchstart", e => { startX = e.touches.length === 1 ? e.touches[0].clientX : null; startY = e.touches[0].clientY; }, { passive: true });
+krupno.addEventListener("touchend", e => {
+  if (startX === null) return;
+  const dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) otkryt(nomer + (dx < 0 ? 1 : -1));
+});
+
+// СНЕГ
+(() => {
+  const c = document.getElementById("sneg"), g = c.getContext("2d"), b = document.getElementById("sneg-knopka");
+  const hlopya = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 3, f: Math.random() * 6 }));
+  let idet = !matchMedia("(prefers-reduced-motion: reduce)").matches, kadr, bylo = 0;
+  try { const s = localStorage.getItem("sneg"); if (s !== null) idet = s === "1"; } catch (e) {}
+  function risovat(t) {
+    const dt = Math.min(50, t - bylo) / 1000; bylo = t;
+    if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = "#9cc3ffcc";
+    hlopya.forEach(h => {
+      h.y = (h.y + h.r * 14 * dt / c.height) % 1;
+      g.beginPath();
+      g.arc(h.x * c.width + Math.sin(t / 1000 + h.f) * 15, h.y * c.height, h.r, 0, 7);
+      g.fill();
+    });
+    kadr = requestAnimationFrame(risovat);
+  }
+  function primenit() {
+    cancelAnimationFrame(kadr);
+    g.clearRect(0, 0, c.width, c.height);
+    if (idet) kadr = requestAnimationFrame(risovat);
+    b.textContent = idet ? "Выключить снег" : "Включить снег";
+  }
+  b.onclick = () => { idet = !idet; try { localStorage.setItem("sneg", idet ? "1" : "0"); } catch (e) {} primenit(); };
+  primenit();
+})();
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const API = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&";
+const chistyj = h => new DOMParser().parseFromString(h || "", "text/html").body.textContent.trim();
+const vikisklad = u => typeof u === "string" && u.startsWith("https://upload.wikimedia.org/");
+
+// отсчёт до Нового года
+function otschet() {
+  const t = new Date(), ms = new Date(t.getFullYear() + 1, 0, 1) - t;
+  $("otschet").textContent = t.getMonth() === 0 && t.getDate() <= 7 ? "С Новым годом!" :
+    `До Нового года: ${Math.floor(ms / 864e5)} дн. ${Math.floor(ms / 36e5) % 24} ч. ${Math.floor(ms / 6e4) % 60} мин.`;
+}
+otschet(); setInterval(otschet, 30000);
+
+// автор и лицензия в просмотре
+new MutationObserver(async () => {
+  const adres = $("bolshoe").src, p = $("svedeniya");
+  const m = adres.match(/\/commons\/(?:thumb\/)?\w\/\w\w\/([^/?]+)/);
+  p.textContent = m ? "" : "Ваше фото";
+  if (!m) return;
+  try {
+    const o = await fetch(API + "iiprop=url|extmetadata&titles=File:" + m[1]);
+    const i = Object.values((await o.json()).query.pages)[0].imageinfo[0];
+    if (adres !== $("bolshoe").src) return;
+    p.textContent = `Автор: ${chistyj(i.extmetadata.Artist?.value) || "не указан"}. Лицензия: ${chistyj(i.extmetadata.LicenseShortName?.value) || "см. на странице"}. `;
+    const a = document.createElement("a");
+    a.href = i.descriptionurl; a.target = "_blank"; a.textContent = "Подробнее";
+    p.append(a);
+  } catch (e) {}
+}).observe($("bolshoe"), { attributeFilter: ["src"] });
+
+// слайд-шоу
+let taimer = 0;
+function stop() {
+  clearInterval(taimer); taimer = 0; $("pokaz").textContent = "▶";
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+$("pokaz").onclick = () => {
+  if (taimer) return stop();
+  $("prosmotr").requestFullscreen?.().catch(() => {});
+  $("pokaz").textContent = "❚❚";
+  taimer = setInterval(() => otkryt(nomer + 1), 4000);
+};
+$("prosmotr").addEventListener("close", stop);
+
+// переименовать и удалить альбом
+function izmenit(novoe) {
+  const staroe = $("albom-filtr").value;
+  const albomy = spisokAlbomov().map(a => a === staroe ? novoe : a).filter(Boolean);
+  sohranit("albomy:" + ktoVoshel(), albomy);
+  sohranit("izbrannoe:" + ktoVoshel(), izbrannoe().map(f => f.albom === staroe ? { ...f, albom: novoe } : f));
+  pokazatIzbrannoe();
+  $("albom-filtr").value = novoe;
+  pokazatIzbrannoe();
+}
+$("albom-imenovat").onclick = () => {
+  const imya = $("albom-imya").value.trim();
+  if (!$("albom-filtr").value || !imya || spisokAlbomov().includes(imya)) { status.textContent = "Выбери альбом и впиши новое имя в поле."; return; }
+  izmenit(imya); $("albom-imya").value = "";
+};
+$("albom-udalit").onclick = () => {
+  if ($("albom-filtr").value && confirm("Удалить альбом? Фото останутся в избранном.")) izmenit("");
+};
+
+// копия избранного (без паролей и почты)
+$("kopiya").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ izbrannoe: izbrannoe(), albomy: spisokAlbomov() })], { type: "application/json" }));
+  a.download = "izbrannoe.json"; a.click();
+};
+$("iz-kopii").onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    const est = izbrannoe();
+    d.izbrannoe.forEach(f => {
+      const i = f.info;
+      if (vikisklad(i.url) && vikisklad(i.thumburl) && String(i.descriptionurl).startsWith("https://commons.wikimedia.org/") && !est.some(x => x.pageid === f.pageid)) est.push(f);
+    });
+    sohranit("izbrannoe:" + ktoVoshel(), est);
+    sohranit("albomy:" + ktoVoshel(), [...new Set([...spisokAlbomov(), ...d.albomy.map(String)])]);
+    pokazatIzbrannoe();
+  } catch (x) { status.textContent = "Не получилось прочитать файл."; }
+  e.target.value = "";
+};
+
+// открытка по ссылке
+const polya = ["pozdravlenie", "shrift", "mesto", "cvet"];
+$("otk-ssylka").onclick = async () => {
+  const st = $("otk-status");
+  if (!location.protocol.startsWith("http") || !vikisklad(adresOtkrytki)) {
+    st.textContent = "Ссылка работает только на опубликованном сайте и не для своих фото."; return;
+  }
+  const d = { foto: adresOtkrytki, naklejki };
+  polya.forEach(k => d[k] = $(k).value);
+  const url = location.href.split("#")[0] + "#otkrytka=" + encodeURIComponent(JSON.stringify(d));
+  try { await navigator.clipboard.writeText(url); st.textContent = "Ссылка скопирована."; }
+  catch (e) { prompt("Скопируй ссылку:", url); }
+};
+async function izSsylki() {
+  if (!location.hash.startsWith("#otkrytka=")) return;
+  try {
+    const d = JSON.parse(decodeURIComponent(location.hash.slice(10)));
+    if (!vikisklad(d.foto)) return;
+    polya.forEach(k => $(k).value = d[k]);
+    await sdelatOtkrytku({ url: d.foto, thumburl: d.foto });
+    naklejki = d.naklejki.slice(0, 30); narisovat();
+  } catch (e) {}
+}
+izSsylki();
+})();
+</script>
+</body>
+</html>
