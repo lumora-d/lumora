@@ -402,8 +402,11 @@
       const otvet = await fetch(adres);
       if (!otvet.ok) throw new Error();
       const ssylka = document.createElement("a");
-      ssylka.href = URL.createObjectURL(await otvet.blob());
-      ssylka.download = imya;
+      const dannye = await otvet.blob();
+      ssylka.href = URL.createObjectURL(dannye);
+      // расширение берём по настоящему типу картинки
+      const tip = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/tiff": "tif" }[dannye.type] || "jpg";
+      ssylka.download = imya.split(".")[0] + "." + tip;
       ssylka.click();
     } catch (e) {
       window.open(adres, "_blank");
@@ -438,6 +441,8 @@
     const skachat = document.createElement("button");
     skachat.className = "glavnaya";
     skachat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Скачать';
+    // Викисклад может дописывать к адресу «?utm_...», это не часть имени файла
+    info.url = info.url.split("?")[0];
     const konec = info.url.split(".").pop().toLowerCase();
     skachat.onclick = () => vybratRazmer(info, `foto-${stranica.pageid}.${info.url.startsWith("data:") ? "jpg" : konec}`);
 
