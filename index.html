@@ -190,12 +190,17 @@
 #galereya figure input[type="checkbox"] { width: auto; margin-right: 6px; box-shadow: none; }
 figcaption { overflow-wrap: anywhere; }
 #galereya { align-items: start; }
+.panel-poiska { align-items: center; }
+#domik { flex: none; width: 52px; height: 52px; margin: 0; padding: 0; border-radius: 50%; background: #fff; color: #1e2a4a; border: 1px solid #d9dce5; box-shadow: 0 6px 20px #0000001a; }
+.temnaya #domik { background: #262a39; color: #eef0f6; border-color: #3b4054; }
+@media (max-width: 600px) { .panel-poiska { flex-wrap: wrap; } .panel-poiska .poisk { flex: 1 1 0; min-width: 0; } }
 </style>
 </head>
 <body>
 <h1>Lumora</h1>
 <p id="otschet"></p>
 <div class="panel-poiska">
+  <button id="domik" aria-label="Все фото" title="Все фото"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/></svg></button>
   <div class="poisk">
     <input id="zapros" type="search" placeholder="Что найти? Например: red car" aria-label="Поиск фото">
     <button id="iskat" aria-label="Найти" title="Найти"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
@@ -205,7 +210,6 @@ figcaption { overflow-wrap: anywhere; }
 <div id="glavnye" class="stroka">
   <button id="sluchajnoe">Случайное фото</button>
   <button id="k-izbrannomu">♥ Избранное</button>
-  <button id="domik" class="glavnaya">⌂ Все фото</button>
   <button id="nedavnie">Недавние</button>
   <button id="vybirat">Выбрать</button>
   <button id="ocenit">Оценить фото</button>
@@ -366,6 +370,7 @@ figcaption { overflow-wrap: anywhere; }
   <details><summary>Конфиденциальность</summary><p>Аккаунт, избранное, альбомы, история поиска и добавленные фото хранятся в твоём браузере. Запросы поиска и картинки идут на серверы Викимедиа, шрифт загружается от Google; эти сервисы видят твой IP-адрес. Удалить аккаунт с его фото и избранным можно в профиле.</p></details>
   <button class="serdce melkaya" id="napisat">Написать нам</button>
   <p id="napisat-status" role="status"></p>
+  <p>Опубликованные для всех фото и подписи хранятся на сервере Supabase и видны всем посетителям после проверки.</p>
 </footer>
 <dialog id="konstruktor" aria-label="Конструктор коллажа">
   <h3>Конструктор коллажа</h3>
@@ -984,7 +989,11 @@ async function pokazatMoi() {
       };
       galka.className = "obshaya-galka";
       galka.append(pole, tekst);
-      karta.append(podpis, galka, udalit);
+      const publika = document.createElement("button");
+      publika.className = "glavnaya opublikovat";
+      publika.textContent = "Опубликовать для всех";
+      publika.onclick = () => opublikovat(f, publika);
+      karta.append(podpis, galka, publika, udalit);
     });
     status.textContent = moi.length ? "Моих фото: " + moi.length : "Пока пусто. Нажми «Добавить фото».";
     document.getElementById("v-moi").textContent = "Мои фото (" + moi.length + ")";
@@ -1771,24 +1780,69 @@ $("napisat").onclick = () => {
 })();
 </script>
 <script>
+// ОБЩАЯ БАЗА ФОТО (Supabase). Впиши свои данные между кавычками
+const SUPABASE_URL = "";   // например https://abcdefgh.supabase.co
+const SUPABASE_KEY = "";   // только Publishable key (sb_publishable_...), НЕ secret!
+
+async function opublikovat(f, knopkaPub) {
+  const skazat = t => { status.textContent = t; alert(window.T ? T(t) : t); };
+  if (!SUPABASE_URL || !SUPABASE_KEY) return skazat("Общая база ещё не подключена.");
+  const podpis = (f.podpis || "").trim();
+  if (podpis.length < 2) return skazat("Сначала добавь подпись: по ней фото будут искать.");
+  if (!confirm(T("Это твоё фото и ты разрешаешь показывать его всем? Оно появится после проверки."))) return;
+  knopkaPub.disabled = true;
+  try {
+    const k = await createImageBitmap(await (await fetch(f.adres)).blob());
+    const m = Math.min(1, 1280 / Math.max(k.width, k.height));
+    const h = document.createElement("canvas");
+    h.width = Math.round(k.width * m); h.height = Math.round(k.height * m);
+    h.getContext("2d").drawImage(k, 0, 0, h.width, h.height);
+    const o = await fetch(SUPABASE_URL + "/rest/v1/foto", {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ adres: h.toDataURL("image/jpeg", 0.8), podpis, shirina: h.width })
+    });
+    if (!o.ok) throw new Error();
+    skazat("Отправлено на проверку.");
+  } catch (e) {
+    knopkaPub.disabled = false;
+    skazat("Не получилось отправить. Попробуй ещё раз.");
+  }
+}
+</script>
+<script>
 // СВОИ ФОТО В ОБЩЕЙ ЛЕНТЕ И ПОИСКЕ (только на этом устройстве)
 (() => {
+  function pokazatChuzhoe(id, adres, podpis, shirina) {
+    if (pokazannye.has(id)) return;
+    dobavit({ pageid: id, imageinfo: [{ url: adres, thumburl: adres, descriptionurl: "#", width: shirina }] });
+    const karta = galereya.lastElementChild;
+    karta.querySelector("a")?.remove();
+    karta.querySelector(".serdce[aria-pressed]")?.remove();
+    if (podpis) { const p = document.createElement("figcaption"); p.textContent = podpis; p.setAttribute("translate", "no"); karta.append(p); }
+    galereya.prepend(karta);
+  }
+  async function izBazy(zapros) {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return [];
+    const p = new URLSearchParams({ select: "id,adres,podpis,shirina", odobreno: "eq.true", order: "created_at.desc", limit: "24" });
+    if (zapros) p.set("podpis", "ilike.*" + zapros.replace(/[%_*\\]/g, "") + "*");
+    try {
+      const o = await fetch(SUPABASE_URL + "/rest/v1/foto?" + p, { headers: { apikey: SUPABASE_KEY } });
+      if (!o.ok) return [];
+      return (await o.json()).filter(f => typeof f.adres === "string" && f.adres.startsWith("data:image/jpeg;base64,"));
+    } catch (e) { return []; }
+  }
   async function dobavitObshie(slova) {
     const zapros = (slova || "").toLowerCase();
     let vse = [];
-    try { vse = await baza("readonly", x => x.getAll()); } catch (e) { return; }
+    try { vse = await baza("readonly", x => x.getAll()); } catch (e) {}
+    const obshie = await izBazy(zapros);
     // пока читали, человек мог открыть другой раздел
     const sejchas = document.getElementById("zapros").value.trim().toLowerCase();
     if (!kabinet.hidden || (zapros ? sejchas !== zapros : TEMY !== KATEGORII["Все"])) return;
-    vse.filter(f => f.obshee && (!zapros || (f.podpis || "").toLowerCase().includes(zapros))).forEach(f => {
-      if (pokazannye.has(f.id)) return;
-      dobavit({ pageid: f.id, imageinfo: [{ url: f.adres, thumburl: f.adres, descriptionurl: "#", width: f.shirina }] });
-      const karta = galereya.lastElementChild;
-      karta.querySelector("a")?.remove();
-      karta.querySelector(".serdce[aria-pressed]")?.remove();
-      if (f.podpis) { const p = document.createElement("figcaption"); p.textContent = f.podpis; p.setAttribute("translate", "no"); karta.append(p); }
-      galereya.prepend(karta);
-    });
+    obshie.forEach(f => pokazatChuzhoe("pub-" + f.id, f.adres, f.podpis, f.shirina));
+    vse.filter(f => f.obshee && (!zapros || (f.podpis || "").toLowerCase().includes(zapros)))
+      .forEach(f => pokazatChuzhoe(f.id, f.adres, f.podpis, f.shirina));
     if (galereya.children.length) status.textContent = "Показано картинок: " + galereya.children.length;
   }
   const zagruzit = knopka.onclick;
@@ -1828,6 +1882,8 @@ Object.assign(SLOVAR, {"Сменить аватарку":["Change avatar","Avata
 Object.assign(SLOVAR, {"Ещё": ["More", "Mehr", "Plus", "Más", "Altro"], "Фильтры": ["Filters", "Filter", "Filtres", "Filtros", "Filtri"], "Оценить фото": ["Rate photos", "Fotos bewerten", "Noter les photos", "Valorar fotos", "Valuta foto"], "Аватарка": ["Avatar", "Avatar", "Avatar", "Avatar", "Avatar"], "С днём рождения! Счастья и радости!": ["Happy birthday! Joy and happiness!", "Alles Gute zum Geburtstag!", "Joyeux anniversaire !", "¡Feliz cumpleaños!", "Buon compleanno!"], "С 8 Марта! Весны в душе и улыбок!": ["Happy Women's Day!", "Alles Gute zum Frauentag!", "Bonne fête des femmes !", "¡Feliz Día de la Mujer!", "Buona festa della donna!"], "Светлой Пасхи! Мира и добра вашему дому!": ["Happy Easter!", "Frohe Ostern!", "Joyeuses Pâques !", "¡Felices Pascuas!", "Buona Pasqua!"], "Поздравляю! Так держать!": ["Congratulations! Keep it up!", "Glückwunsch! Weiter so!", "Félicitations ! Continue !", "¡Enhorabuena! ¡Sigue así!", "Congratulazioni! Continua così!"], "С Новым годом!": ["Happy New Year!", "Frohes neues Jahr!", "Bonne année !", "¡Feliz Año Nuevo!", "Buon anno!"], "Увеличить": ["Zoom", "Zoomen", "Zoom", "Ampliar", "Ingrandisci"], "Влево и вправо": ["Left and right", "Links und rechts", "Gauche et droite", "Izquierda y derecha", "Sinistra e destra"], "Вверх и вниз": ["Up and down", "Oben und unten", "Haut et bas", "Arriba y abajo", "Su e giù"], "♥ Нравится": ["♥ Like", "♥ Gefällt mir", "♥ J’aime", "♥ Me gusta", "♥ Mi piace"], "Дальше": ["Next", "Weiter", "Suivant", "Siguiente", "Avanti"], "Форма фото": ["Photo shape", "Fotoformat", "Format de photo", "Forma de la foto", "Formato foto"], "Поиск по моим фото": ["Search my photos", "Meine Fotos durchsuchen", "Chercher dans mes photos", "Buscar en mis fotos", "Cerca nelle mie foto"], "Язык": ["Language", "Sprache", "Langue", "Idioma", "Lingua"], "Просмотр фото": ["Photo viewer", "Fotoansicht", "Visionneuse", "Visor de fotos", "Visualizzatore"], "Назад": ["Back", "Zurück", "Retour", "Atrás", "Indietro"], "Вперёд": ["Forward", "Vorwärts", "Avancer", "Adelante", "Avanti"], "Слайд-шоу": ["Slideshow", "Diashow", "Diaporama", "Presentación", "Presentazione"], "Шрифт": ["Font", "Schriftart", "Police", "Fuente", "Carattere"], "Место для текста": ["Text position", "Textposition", "Position du texte", "Posición del texto", "Posizione del testo"], "Добавить ёлку": ["Add a tree", "Baum hinzufügen", "Ajouter un sapin", "Añadir un árbol", "Aggiungi albero"], "Добавить снежинку": ["Add a snowflake", "Schneeflocke hinzufügen", "Ajouter un flocon", "Añadir un copo", "Aggiungi fiocco"], "Добавить подарок": ["Add a gift", "Geschenk hinzufügen", "Ajouter un cadeau", "Añadir un regalo", "Aggiungi regalo"], "Добавить звезду": ["Add a star", "Stern hinzufügen", "Ajouter une étoile", "Añadir una estrella", "Aggiungi stella"], "Добавить торт": ["Add a cake", "Kuchen hinzufügen", "Ajouter un gâteau", "Añadir una tarta", "Aggiungi torta"], "Добавить тюльпаны": ["Add tulips", "Tulpen hinzufügen", "Ajouter des tulipes", "Añadir tulipanes", "Aggiungi tulipani"], "Добавить пасхальное яйцо": ["Add an Easter egg", "Osterei hinzufügen", "Ajouter un œuf de Pâques", "Añadir un huevo de Pascua", "Aggiungi uovo di Pasqua"], "Поздравление": ["Greeting", "Glückwunsch", "Message de vœux", "Felicitación", "Augurio"], "Оценка фото": ["Photo rating", "Fotobewertung", "Notation des photos", "Valoración de fotos", "Valutazione foto"], "Фото для оценки": ["Photo to rate", "Foto zum Bewerten", "Photo à noter", "Foto para valorar", "Foto da valutare"], "Фото закончились. Нажми «Показать ещё» на главной.": ["No more photos. Press “Show more” on the home page.", "Keine Fotos mehr. Lade auf der Startseite mehr.", "Plus de photos. Affiches-en d’autres sur l’accueil.", "No quedan fotos. Muestra más en el inicio.", "Foto finite. Mostrane altre nella home."], "Ссылка скопирована.": ["Link copied.", "Link kopiert.", "Lien copié.", "Enlace copiado.", "Link copiato."], "Здесь не получится": ["Not available here", "Hier nicht möglich", "Impossible ici", "No disponible aquí", "Non disponibile qui"]});
 Object.assign(SLOVAR, {"Конструктор коллажа": ["Collage maker", "Collage-Editor", "Créateur de collage", "Creador de collages", "Crea collage", "Конструктор колажу"], "Выбери от 2 до 9 фото из избранного.": ["Choose 2 to 9 favorite photos.", "Wähle 2 bis 9 Favoriten.", "Choisissez 2 à 9 favoris.", "Elige de 2 a 9 favoritos.", "Scegli da 2 a 9 preferiti.", "Вибери від 2 до 9 фото з обраного."], "Тяни фото, чтобы сдвинуть кадр. Перетащи на другое, чтобы поменять местами.": ["Drag a photo to move the crop. Drop it on another to swap.", "Ziehe ein Foto, um den Ausschnitt zu verschieben. Auf ein anderes ziehen zum Tauschen.", "Glissez une photo pour recadrer. Déposez-la sur une autre pour échanger.", "Arrastra una foto para encuadrar. Suéltala sobre otra para intercambiar.", "Trascina una foto per inquadrarla. Rilasciala su un’altra per scambiarle.", "Тягни фото, щоб зсунути кадр. Перетягни на інше, щоб поміняти місцями."], "Колонки": ["Columns", "Spalten", "Colonnes", "Columnas", "Colonne", "Колонки"], "Авто": ["Auto", "Auto", "Auto", "Auto", "Auto", "Авто"], "Отступы": ["Spacing", "Abstand", "Espacement", "Espaciado", "Spaziatura", "Відступи"], "Можно выбрать не больше 9 фото.": ["Up to 9 photos.", "Höchstens 9 Fotos.", "9 photos maximum.", "Máximo 9 fotos.", "Massimo 9 foto.", "Можна вибрати не більше 9 фото."], "Добавь в избранное хотя бы 2 фото (♡ под фото).": ["Add at least 2 favorites (♡ under a photo).", "Füge mindestens 2 Favoriten hinzu (♡).", "Ajoutez au moins 2 favoris (♡).", "Añade al menos 2 favoritos (♡).", "Aggiungi almeno 2 preferiti (♡).", "Додай в обране щонайменше 2 фото (♡ під фото)."]});
 Object.assign(SLOVAR, {"⌂ Все фото": ["⌂ All photos", "⌂ Alle Fotos", "⌂ Toutes les photos", "⌂ Todas las fotos", "⌂ Tutte le foto", "⌂ Усі фото"], "Показывать на главной": ["Show on home page", "Auf Startseite zeigen", "Afficher à l’accueil", "Mostrar en inicio", "Mostra nella home", "Показувати на головній"]});
+Object.assign(SLOVAR, {"Все фото":["All photos","Alle Fotos","Toutes les photos","Todas las fotos","Tutte le foto","Усі фото"]});
+Object.assign(SLOVAR, {"Опубликовать для всех": ["Publish for everyone", "Für alle veröffentlichen", "Publier pour tous", "Publicar para todos", "Pubblica per tutti", "Опублікувати для всіх"], "Общая база ещё не подключена.": ["The shared database is not connected yet.", "Die Datenbank ist noch nicht verbunden.", "La base partagée n’est pas encore connectée.", "La base compartida aún no está conectada.", "Il database condiviso non è ancora collegato.", "Спільну базу ще не підключено."], "Сначала добавь подпись: по ней фото будут искать.": ["Add a caption first: people will search by it.", "Zuerst eine Bildunterschrift hinzufügen.", "Ajoutez d’abord une légende.", "Primero añade una leyenda.", "Aggiungi prima una didascalia.", "Спочатку додай підпис: за ним шукатимуть фото."], "Это твоё фото и ты разрешаешь показывать его всем? Оно появится после проверки.": ["Is this your photo and may everyone see it? It appears after review.", "Ist das dein Foto und dürfen es alle sehen? Es erscheint nach Prüfung.", "Est-ce votre photo et peut-elle être vue par tous ? Elle apparaîtra après vérification.", "¿Es tu foto y permites que todos la vean? Aparecerá tras la revisión.", "È una tua foto e tutti possono vederla? Apparirà dopo il controllo.", "Це твоє фото і ти дозволяєш показувати його всім? Воно з’явиться після перевірки."], "Отправлено на проверку.": ["Sent for review.", "Zur Prüfung gesendet.", "Envoyée pour vérification.", "Enviada a revisión.", "Inviata per il controllo.", "Надіслано на перевірку."], "Опубликованные для всех фото и подписи хранятся на сервере Supabase и видны всем посетителям после проверки.": ["Photos and captions you publish are stored on a Supabase server and visible to all visitors after review.", "Veröffentlichte Fotos und Texte liegen auf einem Supabase-Server und sind nach Prüfung für alle sichtbar.", "Les photos publiées sont stockées sur un serveur Supabase et visibles par tous après vérification.", "Las fotos publicadas se guardan en un servidor de Supabase y son visibles para todos tras la revisión.", "Le foto pubblicate sono salvate su un server Supabase e visibili a tutti dopo il controllo.", "Опубліковані фото й підписи зберігаються на сервері Supabase і видимі всім після перевірки."]});
 // украинский для фраз, добавленных отдельно
 for (const [ru, uk] of Object.entries({"Язык": "Мова", "С Новым годом!": "З Новим роком!", "С днём рождения! Счастья и радости!": "З днем народження! Щастя й радості!", "С 8 Марта! Весны в душе и улыбок!": "З 8 Березня! Весни в душі та усмішок!", "Светлой Пасхи! Мира и добра вашему дому!": "Світлого Великодня! Миру й добра вашому дому!", "Поздравляю! Так держать!": "Вітаю! Так тримати!", "Сменить аватарку": "Змінити аватарку", "Убрать": "Прибрати", "Поставить на профиль": "Поставити на профіль", "Аватарка сохранена.": "Аватарку збережено.", "Ещё": "Ще", "Фильтры": "Фільтри", "Оценить фото": "Оцінити фото", "Аватарка": "Аватарка", "Увеличить": "Збільшити", "Влево и вправо": "Вліво та вправо", "Вверх и вниз": "Вгору та вниз", "♥ Нравится": "♥ Подобається", "Дальше": "Далі", "Форма фото": "Форма фото", "Поиск по моим фото": "Пошук по моїх фото", "Просмотр фото": "Перегляд фото", "Назад": "Назад", "Вперёд": "Вперед", "Слайд-шоу": "Слайд-шоу", "Шрифт": "Шрифт", "Место для текста": "Місце для тексту", "Добавить ёлку": "Додати ялинку", "Добавить снежинку": "Додати сніжинку", "Добавить подарок": "Додати подарунок", "Добавить звезду": "Додати зірку", "Добавить торт": "Додати торт", "Добавить тюльпаны": "Додати тюльпани", "Добавить пасхальное яйцо": "Додати писанку", "Поздравление": "Привітання", "Оценка фото": "Оцінка фото", "Фото для оценки": "Фото для оцінки", "Фото закончились. Нажми «Показать ещё» на главной.": "Фото закінчилися. Натисни «Показати ще» на головній.", "Ссылка скопирована.": "Посилання скопійовано.", "Здесь не получится": "Тут не вийде"})) if (SLOVAR[ru]) SLOVAR[ru][5] = uk;
 let yazyk = "ru";
