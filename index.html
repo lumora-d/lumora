@@ -176,6 +176,16 @@
   #prosmotr #foto-podelitsya { position: fixed; left: 70px; top: 10px; z-index: 3; }
   #prosmotr button { z-index: 3; }
   #prosmotr #bolshoe { touch-action: none; }
+/* КОНСТРУКТОР КОЛЛАЖА */
+#konstruktor { width: min(640px, 94vw); box-sizing: border-box; border: 0; border-radius: 20px; padding: 16px; text-align: center; font-family: "Segoe UI", Arial, sans-serif; }
+#konstruktor::backdrop { background: #0008; }
+#k-spisok { display: flex; gap: 8px; overflow-x: auto; padding: 4px; }
+#k-spisok .k-foto { flex: none; margin: 0; padding: 3px; width: 76px; height: 62px; border-radius: 10px; background: #e4e6ee; border: 0; }
+#k-spisok .k-foto[aria-pressed="true"] { background: #2e8bff; }
+#k-spisok img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+#konstruktor input[type="range"] { box-shadow: none; background: none; }
+#konstruktor input[type="color"] { width: 48px; height: 34px; padding: 2px; vertical-align: middle; }
+#k-holst { max-width: 100%; max-height: 50vh; touch-action: none; cursor: grab; }
 </style>
 </head>
 <body>
@@ -221,6 +231,8 @@
   </div>
   <div class="profil">
     <div id="bukva" aria-hidden="true"></div>
+    <label class="serdce melkaya" style="cursor:pointer">Сменить аватарку<input type="file" id="ava-fajl" accept="image/*" hidden></label>
+    <button class="serdce melkaya" id="ava-ubrat" hidden>Убрать</button>
     <div><strong id="profil-imya"></strong><br><span id="profil-pochta"></span></div>
   </div>
   <button class="serdce" id="domoj">← На главную</button>
@@ -240,7 +252,7 @@
   <p>Цвет сайта:</p>
   <select id="akcent" aria-label="Цвет сайта"><option value="">Синий</option><option value="#17794a">Зелёный</option><option value="#6d32c9">Фиолетовый</option><option value="#b45309">Оранжевый</option></select>
   <p>Язык:</p>
-  <select id="yazyk" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option></select>
+  <select id="yazyk" aria-label="Язык"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="uk">Українська</option></select>
   <p>Категории:</p>
   <nav id="kategorii"></nav>
 </div>
@@ -291,6 +303,7 @@
 <canvas id="sneg" aria-hidden="true"></canvas>
 <dialog id="otkrytka" aria-label="Открытка">
   <canvas id="holst"></canvas>
+  <p><small>Перетащи надпись или наклейку прямо по фото.</small></p>
   <div class="stroka">
     <select id="gotovye" aria-label="Готовые поздравления">
       <option value="">Готовые поздравления</option>
@@ -349,6 +362,25 @@
   <button class="serdce melkaya" id="napisat">Написать нам</button>
   <p id="napisat-status" role="status"></p>
 </footer>
+<dialog id="konstruktor" aria-label="Конструктор коллажа">
+  <h3>Конструктор коллажа</h3>
+  <p><small>Выбери от 2 до 9 фото из избранного.</small></p>
+  <div id="k-spisok"></div>
+  <canvas id="k-holst"></canvas>
+  <p><small>Тяни фото, чтобы сдвинуть кадр. Перетащи на другое, чтобы поменять местами.</small></p>
+  <div class="stroka">
+    <label>Колонки <select id="k-stolbcy"><option value="0">Авто</option><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Формат <select id="k-format"><option value="0">Как есть</option><option value="1">Квадрат</option><option value="0.5625">Обои для телефона</option><option value="1.7778">Обои для компьютера</option></select></label>
+    <label>Цвет <input type="color" id="k-fon" value="#ffffff"></label>
+  </div>
+  <div class="stroka">
+    <label>Отступы <input type="range" id="k-otstup" min="0" max="60" value="16"></label>
+    <label>Увеличить <input type="range" id="k-zum" min="1" max="3" step="0.05" value="1"></label>
+  </div>
+  <p id="k-soobshenie" role="status"></p>
+  <button class="glavnaya" id="k-skachat">Скачать</button>
+  <form method="dialog"><button class="serdce melkaya">Закрыть</button></form>
+</dialog>
 <dialog id="redaktor" aria-label="Редактор фото">
   <h3>Редактор фото</h3>
   <canvas id="r-holst"></canvas>
@@ -717,9 +749,9 @@
     let slova = perevesti(zapros.value.trim());
     // чего нет в словаре, ищем в Викиданных
     const yazyk = document.documentElement.lang;
-    if (/[а-яё]/i.test(slova) || yazyk !== "en" && yazyk !== "ru") {
+    if (/[а-яёіїєґ]/i.test(slova) || yazyk !== "en" && yazyk !== "ru") {
       try {
-        const o = await fetch("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbsearchentities&language=" + (/[а-яё]/i.test(slova) ? "ru" : yazyk) + "&uselang=en&limit=1&search=" + encodeURIComponent(zapros.value.trim()));
+        const o = await fetch("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbsearchentities&language=" + (yazyk === "uk" ? "uk" : /[а-яё]/i.test(slova) ? "ru" : yazyk) + "&uselang=en&limit=1&search=" + encodeURIComponent(zapros.value.trim()));
         slova = (await o.json()).search?.[0]?.label || slova;
       } catch (e) {}
     }
@@ -737,6 +769,16 @@
   document.getElementById("iskat").onclick = iskat;
   zapros.onkeydown = (e) => { if (e.key === "Enter") iskat(); };
 
+  // после обновления страницы возвращаем ту же тему или поиск
+  let bylo = null;
+  try { bylo = JSON.parse(sessionStorage.getItem("mesto")); } catch (e) {}
+  const vidDoObnovleniya = bylo && bylo.vid;
+  if (bylo && Array.isArray(bylo.temy)) {
+    TEMY = JSON.stringify(bylo.temy) === JSON.stringify(KATEGORII["Все"]) ? KATEGORII["Все"] : bylo.temy;
+    zapros.value = bylo.zapros || "";
+    menyu.querySelector(".vybrana")?.classList.remove("vybrana");
+    [...menyu.querySelectorAll("button")][bylo.kategoriya]?.classList.add("vybrana");
+  }
   knopka.textContent = "Показать ещё";
   knopka.click();;
 (() => {
@@ -1040,7 +1082,7 @@ prosmotr.addEventListener("keydown", (e) => {
 });;
 // ОТКРЫТКА: фото + текст на холсте
 const holst = document.getElementById("holst"), pozdravlenie = document.getElementById("pozdravlenie");
-let adresOtkrytki = "", fotoOtkrytki = null, zakaz = 0, naklejki = [], tashchim = null, avtorFoto = "";
+let adresOtkrytki = "", fotoOtkrytki = null, zakaz = 0, naklejki = [], tashchim = null, avtorFoto = "", mestoTeksta = null, ramka = null;
 async function uznatAvtora(adres) {
   const m = adres.match(/\/commons\/(?:thumb\/)?\w\/\w\w\/([^/?]+)/);
   if (!m) return "";
@@ -1071,8 +1113,13 @@ function narisovat() {
   const yarkost = [1, 3, 5].reduce((sum, i, n) => sum + parseInt(cvet.substr(i, 2), 16) * [0.3, 0.6, 0.1][n], 0);
   const vysota = (stroki.length - 1) * r * 1.2;
   const nizhnyaya = mesto === "verh" ? r * 1.3 + vysota : mesto === "centr" ? h / 2 + vysota / 2 + r / 3 : h - r * 0.6 - (avtorFoto ? Math.round(w / 45) * 1.6 : 0);
+  // если надпись перетащили, берём её новое место
+  const cx = mestoTeksta ? mestoTeksta.x * w : w / 2;
+  const niz = mestoTeksta ? mestoTeksta.y * h + vysota / 2 + r / 3 : nizhnyaya;
+  const shirina = Math.min(w * 0.95, Math.max(...stroki.map(t => g.measureText(t).width)));
+  ramka = { x0: (cx - shirina / 2) / w, x1: (cx + shirina / 2) / w, y0: (niz - vysota - r) / h, y1: (niz + r * 0.3) / h };
   g.fillStyle = cvet; g.shadowColor = yarkost < 128 ? "#fff" : "#000"; g.shadowBlur = r / 3;
-  stroki.forEach((t, i) => g.fillText(t, w / 2, nizhnyaya - (stroki.length - 1 - i) * r * 1.2, w * 0.95));
+  stroki.forEach((t, i) => g.fillText(t, cx, niz - (stroki.length - 1 - i) * r * 1.2, w * 0.95));
   g.shadowBlur = 0; g.fillStyle = "#000"; g.textBaseline = "middle";
   g.font = Math.round(Math.min(w, h) / 6) + "px serif";
   naklejki.forEach(n => g.fillText(n.znak, n.x * w, n.y * h));
@@ -1087,7 +1134,7 @@ function narisovat() {
 async function sdelatOtkrytku(info) {
   adresOtkrytki = adresRazmera(info, 960);
   const moj = ++zakaz, st = document.getElementById("otk-status"), kn = document.getElementById("otk-skachat");
-  naklejki = []; fotoOtkrytki = null; holst.width = holst.height = 0; kn.disabled = true; document.getElementById("otk-podelitsya").disabled = true;
+  naklejki = []; mestoTeksta = ramka = null; fotoOtkrytki = null; holst.width = holst.height = 0; kn.disabled = true; document.getElementById("otk-podelitsya").disabled = true;
   st.textContent = "Загружаю фото...";
   document.getElementById("otkrytka").showModal();
   try {
@@ -1109,6 +1156,7 @@ document.getElementById("otk-skachat").onclick = () => holst.toBlob(b => {
 }, "image/jpeg", 0.92);
 
 ["shrift", "mesto", "cvet"].forEach(id => document.getElementById(id).oninput = async () => {
+  if (id === "mesto") mestoTeksta = null;
   await document.fonts.load('40px "' + document.getElementById("shrift").value + '"', pozdravlenie.value).catch(() => {});
   narisovat();
 });
@@ -1133,11 +1181,26 @@ document.querySelectorAll(".naklejka").forEach(b => b.onclick = () => {
 document.getElementById("ubrat").onclick = () => { naklejki.pop(); narisovat(); };
 const tochka = e => { const p = holst.getBoundingClientRect(); return { x: (e.clientX - p.left) / p.width, y: (e.clientY - p.top) / p.height }; };
 holst.onpointerdown = e => {
+  if (!fotoOtkrytki) return;
   const t = tochka(e);
-  tashchim = [...naklejki].reverse().find(n => Math.hypot(n.x - t.x, n.y - t.y) < 0.15);
-  if (tashchim) holst.setPointerCapture(e.pointerId);
+  tashchim = [...naklejki].reverse().find(n => Math.hypot(n.x - t.x, n.y - t.y) < 0.12);
+  if (!tashchim) {
+    // тянем надпись; касание в другом месте переносит её туда
+    const naTekste = ramka && t.x >= ramka.x0 && t.x <= ramka.x1 && t.y >= ramka.y0 && t.y <= ramka.y1;
+    const seredina = { x: (ramka.x0 + ramka.x1) / 2, y: (ramka.y0 + ramka.y1) / 2 };
+    tashchim = { tekst: true, dx: naTekste ? seredina.x - t.x : 0, dy: naTekste ? seredina.y - t.y : 0 };
+    mestoTeksta = { x: t.x + tashchim.dx, y: t.y + tashchim.dy };
+    narisovat();
+  }
+  holst.setPointerCapture(e.pointerId);
 };
-holst.onpointermove = e => { if (tashchim) { Object.assign(tashchim, tochka(e)); narisovat(); } };
+holst.onpointermove = e => {
+  if (!tashchim) return;
+  const t = tochka(e), vPredelah = v => Math.min(1, Math.max(0, v));
+  if (tashchim.tekst) mestoTeksta = { x: vPredelah(t.x + tashchim.dx), y: vPredelah(t.y + tashchim.dy) };
+  else Object.assign(tashchim, { x: vPredelah(t.x), y: vPredelah(t.y) });
+  narisovat();
+};
 holst.onpointerup = holst.onpointercancel = () => tashchim = null;
 
 // КНОПКИ НА ГЛАВНОЙ, АЛЬБОМЫ, ИСТОРИЯ
@@ -1379,7 +1442,7 @@ izSsylki();
       for (const f of vse.filter(f => f.hozyain === pochta)) await baza("readwrite", x => x.delete(f.id));
       delete lyudi[pochta];
       localStorage.setItem("polzovateli", JSON.stringify(lyudi));
-      ["izbrannoe:" + pochta, "albomy:" + pochta, "sejchas", "sejchas_pochta"].forEach(k => localStorage.removeItem(k));
+      ["izbrannoe:" + pochta, "albomy:" + pochta, "avatarka:" + pochta, "sejchas", "sejchas_pochta"].forEach(k => localStorage.removeItem(k));
       location.reload();
     } catch (x) { $("akk-status").textContent = "Не получилось. Попробуй ещё раз."; }
   };
@@ -1445,27 +1508,116 @@ function skachatHolst(holst, imya) {
 }
 rEl("skachat").onclick = () => skachatHolst(rHolst, "foto.jpg");
 
-// КОЛЛАЖ: до 9 фото, которые сейчас видны в профиле
-document.getElementById("kollazh").onclick = () => sdelatKollazh([...galereya.children].filter(k => k.offsetParent).slice(0, 9));
-async function sdelatKollazh(karty) {
-  if (karty.length < 2) { status.textContent = "Нужно хотя бы 2 фото."; return; }
-  status.textContent = "Готовлю коллаж...";
-  try {
-    const foto = await Promise.all(karty.map(k => zagruzitKartinku(k.foto, 960)));
-    const stolbcy = Math.ceil(Math.sqrt(foto.length)), ryady = Math.ceil(foto.length / stolbcy);
-    const c = document.createElement("canvas"), str = 600, pole = 12;
-    c.width = stolbcy * (str + pole) + pole; c.height = ryady * (str + pole) + pole;
-    const g = c.getContext("2d");
-    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-    foto.forEach((f, i) => {
-      const m = Math.min(f.width, f.height);
-      g.drawImage(f, (f.width - m) / 2, (f.height - m) / 2, m, m,
-        pole + (i % stolbcy) * (str + pole), pole + Math.floor(i / stolbcy) * (str + pole), str, str);
-    });
-    skachatHolst(c, "kollazh.jpg");
-    status.textContent = "Готово";
-  } catch (e) { status.textContent = "Не получилось сделать коллаж. Попробуй ещё раз."; }
+// КОНСТРУКТОР КОЛЛАЖА: фото выбираются из избранного
+const kHolst = document.getElementById("k-holst");
+const kEl = id => document.getElementById("k-" + id);
+let kVybrano = [], kYacheyki = [], kAktivnaya = 0, kNachalo = null;
+const kKesh = new Map();
+
+function kNarisovat() {
+  const n = kVybrano.length, g = kHolst.getContext("2d");
+  kEl("skachat").disabled = n < 2 || kVybrano.some(f => !f.img);
+  if (!n) { kHolst.width = kHolst.height = 0; kYacheyki = []; return; }
+  const stolbcy = Math.min(Number(kEl("stolbcy").value) || Math.ceil(Math.sqrt(n)), n);
+  const ryady = Math.ceil(n / stolbcy), pole = Number(kEl("otstup").value);
+  const W = 1500, format = Number(kEl("format").value);
+  const H = Math.round(format ? W / format : ((W - pole) / stolbcy - pole) * ryady + pole * (ryady + 1));
+  kHolst.width = W; kHolst.height = H;
+  g.fillStyle = kEl("fon").value; g.fillRect(0, 0, W, H);
+  const vys = (H - pole * (ryady + 1)) / ryady;
+  kYacheyki = kVybrano.map((f, i) => {
+    const ryad = Math.floor(i / stolbcy);
+    const vRyadu = ryad === ryady - 1 ? n - ryad * stolbcy : stolbcy; // последний ряд без дыр
+    const shir = (W - pole * (vRyadu + 1)) / vRyadu;
+    const ya = { x: pole + (i - ryad * stolbcy) * (shir + pole), y: pole + ryad * (vys + pole), w: shir, h: vys };
+    if (f.img) {
+      const m = Math.max(ya.w / f.img.width, ya.h / f.img.height) * f.zum;
+      const w = ya.w / m, h = ya.h / m;
+      g.drawImage(f.img, (f.img.width - w) * f.sx, (f.img.height - h) * f.sy, w, h, ya.x, ya.y, ya.w, ya.h);
+      ya.zapasX = f.img.width * m - ya.w; ya.zapasY = f.img.height * m - ya.h;
+    }
+    return ya;
+  });
 }
+
+async function kPereklyuchit(info, knopkaFoto) {
+  const i = kVybrano.findIndex(f => f.url === info.url);
+  if (i >= 0) kVybrano.splice(i, 1);
+  else {
+    if (kVybrano.length >= 9) { kEl("soobshenie").textContent = "Можно выбрать не больше 9 фото."; return; }
+    const f = { url: info.url, img: null, sx: 0.5, sy: 0.5, zum: 1 };
+    kVybrano.push(f);
+    kAktivnaya = kVybrano.length - 1; kEl("zum").value = 1;
+    try {
+      if (!kKesh.has(info.url)) kKesh.set(info.url, await zagruzitKartinku(info, 960));
+      f.img = kKesh.get(info.url);
+    } catch (e) {
+      kVybrano = kVybrano.filter(x => x !== f);
+      knopkaFoto.setAttribute("aria-pressed", false);
+      kEl("soobshenie").textContent = "Не получилось загрузить фото. Попробуй другое.";
+      kNarisovat(); return;
+    }
+  }
+  knopkaFoto.setAttribute("aria-pressed", kVybrano.some(f => f.url === info.url));
+  kEl("soobshenie").textContent = "";
+  kNarisovat();
+}
+
+function otkrytKollazh(zaranee = []) {
+  if (!ktoVoshel()) { document.getElementById("akkaunt").click(); return; }
+  const spisok = izbrannoe();
+  kVybrano = []; kAktivnaya = 0;
+  kEl("soobshenie").textContent = spisok.length < 2 ? "Добавь в избранное хотя бы 2 фото (♡ под фото)." : "";
+  const knopki = spisok.map(f => {
+    const b = document.createElement("button"), m = document.createElement("img");
+    b.type = "button"; b.className = "k-foto";
+    b.setAttribute("aria-pressed", false); b.setAttribute("aria-label", "Выбрать");
+    m.src = f.info.thumburl; m.alt = ""; m.loading = "lazy";
+    b.append(m);
+    b.onclick = () => kPereklyuchit(f.info, b);
+    return b;
+  });
+  kEl("spisok").replaceChildren(...knopki);
+  kNarisovat();
+  document.getElementById("konstruktor").showModal();
+  spisok.forEach((f, i) => { if (zaranee.includes(f.info.url)) kPereklyuchit(f.info, knopki[i]); });
+}
+document.getElementById("kollazh").onclick = () => otkrytKollazh();
+function sdelatKollazh(karty) { otkrytKollazh(karty.map(k => k.foto.url)); }
+
+["stolbcy", "format", "otstup", "fon"].forEach(id => kEl(id).oninput = kNarisovat);
+kEl("zum").oninput = () => { const f = kVybrano[kAktivnaya]; if (f) { f.zum = Number(kEl("zum").value); kNarisovat(); } };
+
+// перетаскивание: внутри клетки двигает кадр, на другую клетку меняет фото местами
+const kTochka = e => { const p = kHolst.getBoundingClientRect(); return { x: (e.clientX - p.left) * kHolst.width / p.width, y: (e.clientY - p.top) * kHolst.height / p.height }; };
+const kGde = t => kYacheyki.findIndex(a => t.x >= a.x && t.x <= a.x + a.w && t.y >= a.y && t.y <= a.y + a.h);
+kHolst.onpointerdown = e => {
+  const t = kTochka(e), i = kGde(t);
+  if (i < 0) return;
+  const f = kVybrano[i];
+  kAktivnaya = i; kEl("zum").value = f.zum;
+  kNachalo = { i, t, sx: f.sx, sy: f.sy };
+  kHolst.setPointerCapture(e.pointerId);
+};
+kHolst.onpointermove = e => {
+  if (!kNachalo) return;
+  const t = kTochka(e), a = kYacheyki[kNachalo.i], f = kVybrano[kNachalo.i], v = x => Math.min(1, Math.max(0, x));
+  if (a.zapasX > 0) f.sx = v(kNachalo.sx - (t.x - kNachalo.t.x) / a.zapasX);
+  if (a.zapasY > 0) f.sy = v(kNachalo.sy - (t.y - kNachalo.t.y) / a.zapasY);
+  kNarisovat();
+};
+kHolst.onpointerup = e => {
+  if (!kNachalo) return;
+  const j = kGde(kTochka(e)), i = kNachalo.i;
+  if (j >= 0 && j !== i) {
+    Object.assign(kVybrano[i], { sx: kNachalo.sx, sy: kNachalo.sy });
+    [kVybrano[i], kVybrano[j]] = [kVybrano[j], kVybrano[i]];
+    kAktivnaya = j; kNarisovat();
+  }
+  kNachalo = null;
+};
+kHolst.onpointercancel = () => kNachalo = null;
+kEl("skachat").onclick = () => skachatHolst(kHolst, "kollazh.jpg");
 
 // ЦВЕТ САЙТА (запоминается)
 const akcent = document.getElementById("akcent");
@@ -1604,20 +1756,24 @@ $("napisat").onclick = () => {
 </script>
 <script>
 // ЯЗЫКИ: русский текст переводится на лету. [английский, немецкий]
-const SLOVAR = {"Что найти? Например: red car":["What to find? E.g. red car","Was suchst du? Z. B. red car","Que chercher ? Ex. red car","¿Qué buscas? Ej. red car","Cosa cerchi? Es. red car"],"Поиск фото":["Photo search","Fotosuche","Recherche de photos","Buscar fotos","Ricerca foto"],"Найти":["Search","Suchen","Rechercher","Buscar","Cerca"],"Настройки":["Settings","Einstellungen","Paramètres","Ajustes","Impostazioni"],"Меню настроек":["Settings menu","Einstellungsmenü","Menu des paramètres","Menú de ajustes","Menu impostazioni"],"Случайное фото":["Random photo","Zufallsfoto","Photo au hasard","Foto aleatoria","Foto a caso"],"Избранное":["Favorites","Favoriten","Favoris","Favoritos","Preferiti"],"Все формы":["All shapes","Alle Formate","Tous les formats","Todos los formatos","Tutti i formati"],"Вертикальные":["Portrait","Hochformat","Portrait","Vertical","Verticali"],"Горизонтальные":["Landscape","Querformat","Paysage","Horizontal","Orizzontali"],"Оформление:":["Appearance:","Darstellung:","Apparence :","Apariencia:","Aspetto:"],"Тёмная тема":["Dark theme","Dunkles Design","Thème sombre","Tema oscuro","Tema scuro"],"Светлая тема":["Light theme","Helles Design","Thème clair","Tema claro","Tema chiaro"],"Выключить снег":["Snow off","Schnee aus","Couper la neige","Quitar la nieve","Togli la neve"],"Включить снег":["Snow on","Schnee an","Activer la neige","Poner nieve","Metti la neve"],"Язык:":["Language:","Sprache:","Langue :","Idioma:","Lingua:"],"Язык":["Language","Sprache","Langue","Idioma","Lingua"],"Категории:":["Categories:","Kategorien:","Catégories :","Categorías:","Categorie:"],"Показать ещё":["Show more","Mehr anzeigen","Voir plus","Ver más","Mostra altro"],"Показать картинки":["Show pictures","Bilder anzeigen","Afficher les images","Mostrar imágenes","Mostra immagini"],"Загружаю картинки...":["Loading pictures...","Bilder werden geladen...","Chargement des images...","Cargando imágenes...","Caricamento immagini..."],"Загружаю...":["Loading...","Lädt...","Chargement...","Cargando...","Caricamento..."],"Показано картинок":["Pictures shown","Angezeigte Bilder","Images affichées","Imágenes mostradas","Immagini mostrate"],"Ничего не нашлось. Попробуй другие слова, лучше по-английски.":["Nothing found. Try other words.","Nichts gefunden. Versuche andere Wörter.","Aucun résultat. Essayez d’autres mots.","No hay resultados. Prueba otras palabras.","Nessun risultato. Prova altre parole."],"Скачать":["Download","Herunterladen","Télécharger","Descargar","Scarica"],"Автор и лицензия":["Author and license","Autor und Lizenz","Auteur et licence","Autor y licencia","Autore e licenza"],"Открытка":["Card","Grußkarte","Carte","Postal","Cartolina"],"Удалить":["Delete","Löschen","Supprimer","Eliminar","Elimina"],"Подпись":["Caption","Bildunterschrift","Légende","Leyenda","Didascalia"],"Подпись к фото":["Photo caption","Bildunterschrift","Légende de la photo","Leyenda de la foto","Didascalia della foto"],"Подпись сохранена.":["Caption saved.","Gespeichert.","Légende enregistrée.","Leyenda guardada.","Didascalia salvata."],"Точно удалить это фото?":["Delete this photo?","Dieses Foto löschen?","Supprimer cette photo ?","¿Eliminar esta foto?","Eliminare questa foto?"],"В избранное":["Add to favorites","Zu Favoriten","Ajouter aux favoris","Añadir a favoritos","Aggiungi ai preferiti"],"Без альбома":["No album","Ohne Album","Sans album","Sin álbum","Senza album"],"Положить в альбом":["Add to album","Ins Album legen","Ajouter à un album","Añadir a un álbum","Aggiungi a un album"],"Всё избранное":["All favorites","Alle Favoriten","Tous les favoris","Todos los favoritos","Tutti i preferiti"],"В избранном":["In favorites","In Favoriten","Dans les favoris","En favoritos","Nei preferiti"],"Пока пусто. Нажми ♡ под фото на главной.":["Empty. Tap ♡ under a photo.","Noch leer. Tippe auf ♡ unter einem Foto.","Vide. Touchez ♡ sous une photo.","Vacío. Pulsa ♡ bajo una foto.","Vuoto. Tocca ♡ sotto una foto."],"Мои фото":["My photos","Meine Fotos","Mes photos","Mis fotos","Le mie foto"],"Моих фото":["My photos","Meine Fotos","Mes photos","Mis fotos","Le mie foto"],"Пока пусто. Нажми «Добавить фото».":["Empty. Tap “Add photo”.","Noch leer. Tippe auf „Foto hinzufügen“.","Vide. Touchez « Ajouter une photo ».","Vacío. Pulsa «Añadir foto».","Vuoto. Tocca «Aggiungi foto»."],"Добавить фото":["Add photo","Foto hinzufügen","Ajouter une photo","Añadir foto","Aggiungi foto"],"Добавляю...":["Adding...","Wird hinzugefügt...","Ajout...","Añadiendo...","Aggiunta..."],"Альбом":["Album","Album","Album","Álbum","Album"],"Новый альбом":["New album","Neues Album","Nouvel album","Álbum nuevo","Nuovo album"],"Создать":["Create","Erstellen","Créer","Crear","Crea"],"Переименовать":["Rename","Umbenennen","Renommer","Renombrar","Rinomina"],"Удалить альбом":["Delete album","Album löschen","Supprimer l’album","Eliminar álbum","Elimina album"],"Удалить альбом? Фото останутся в избранном.":["Delete album? Photos stay in favorites.","Album löschen? Die Fotos bleiben Favoriten.","Supprimer l’album ? Les photos restent en favoris.","¿Eliminar el álbum? Las fotos siguen en favoritos.","Eliminare l’album? Le foto restano nei preferiti."],"Сохранить копию":["Save backup","Sicherung speichern","Sauvegarder une copie","Guardar copia","Salva copia"],"Загрузить копию":["Load backup","Sicherung laden","Charger une copie","Cargar copia","Carica copia"],"На главную":["Home","Startseite","Accueil","Inicio","Home"],"Выйти":["Log out","Abmelden","Se déconnecter","Cerrar sesión","Esci"],"Мой профиль":["My profile","Mein Profil","Mon profil","Mi perfil","Il mio profilo"],"Войти":["Log in","Anmelden","Se connecter","Iniciar sesión","Accedi"],"Сменить пароль":["Change password","Passwort ändern","Changer le mot de passe","Cambiar contraseña","Cambia password"],"Удалить аккаунт":["Delete account","Konto löschen","Supprimer le compte","Eliminar cuenta","Elimina account"],"Поиск по подписям":["Search captions","Untertitel durchsuchen","Chercher dans les légendes","Buscar en las leyendas","Cerca nelle didascalie"],"Регистрация":["Sign up","Registrierung","Inscription","Registro","Registrazione"],"Вход":["Log in","Anmeldung","Se connecter","Iniciar sesión","Accedi"],"Имя":["Name","Name","Nom","Nombre","Nome"],"Почта":["Email","E-Mail","E-mail","Correo","E-mail"],"Пароль (от 6 символов)":["Password (6+ characters)","Passwort (ab 6 Zeichen)","Mot de passe (6 caractères min.)","Contraseña (mín. 6 caracteres)","Password (min. 6 caratteri)"],"Зарегистрироваться":["Sign up","Registrieren","Inscription","Registro","Registrazione"],"У меня уже есть аккаунт":["I have an account","Ich habe ein Konto","J’ai déjà un compte","Ya tengo cuenta","Ho già un account"],"Создать аккаунт":["Create account","Konto erstellen","Créer un compte","Crear cuenta","Crea account"],"Закрыть":["Close","Schließen","Fermer","Cerrar","Chiudi"],"Такая почта уже зарегистрирована.":["Email already registered.","E-Mail bereits registriert.","Cet e-mail est déjà inscrit.","Este correo ya está registrado.","E-mail già registrata."],"Неверная почта или пароль.":["Wrong email or password.","E-Mail oder Passwort falsch.","E-mail ou mot de passe incorrect.","Correo o contraseña incorrectos.","E-mail o password errati."],"Текущий пароль":["Current password","Aktuelles Passwort","Mot de passe actuel","Contraseña actual","Password attuale"],"Новый пароль (от 6 символов)":["New password (6+ characters)","Neues Passwort (ab 6 Zeichen)","Nouveau mot de passe (6 min.)","Nueva contraseña (mín. 6)","Nuova password (min. 6)"],"Готово":["Done","Fertig","Valider","Listo","Fatto"],"Отмена":["Cancel","Abbrechen","Annuler","Cancelar","Annulla"],"Текущий пароль неверный.":["Current password is wrong.","Aktuelles Passwort ist falsch.","Le mot de passe actuel est incorrect.","La contraseña actual es incorrecta.","La password attuale è errata."],"Пароль изменён.":["Password changed.","Passwort geändert.","Mot de passe changé.","Contraseña cambiada.","Password cambiata."],"Будут удалены аккаунт, избранное, альбомы и твои фото.":["Your account, favorites, albums and photos will be deleted.","Konto, Favoriten, Alben und Fotos werden gelöscht.","Le compte, les favoris, les albums et vos photos seront supprimés.","Se eliminarán la cuenta, favoritos, álbumes y tus fotos.","Account, preferiti, album e foto saranno eliminati."],"Какой размер скачать?":["Which size?","Welche Größe?","Quelle taille ?","¿Qué tamaño?","Quale dimensione?"],"Для телефона":["For phone","Fürs Handy","Pour téléphone","Para móvil","Per telefono"],"Для компьютера":["For computer","Für den Computer","Pour ordinateur","Para ordenador","Per computer"],"Оригинал":["Original","Original","Originale","Original","Originale"],"Готовые поздравления":["Ready greetings","Fertige Grüße","Vœux tout prêts","Felicitaciones listas","Auguri pronti"],"С Новым годом!":["Happy New Year!","Frohes neues Jahr!","Bonne année !","¡Feliz Año Nuevo!","Buon anno!"],"С Новым годом! Пусть сбудутся все мечты!":["Happy New Year! May your dreams come true!","Frohes neues Jahr! Mögen deine Träume wahr werden!","Bonne année ! Que vos rêves se réalisent !","¡Feliz Año Nuevo! ¡Que se cumplan tus sueños!","Buon anno! Che i tuoi sogni si avverino!"],"Счастья, здоровья и удачи в новом году!":["Joy, health and luck in the new year!","Glück und Gesundheit im neuen Jahr!","Bonheur, santé et chance pour la nouvelle année !","¡Felicidad, salud y suerte en el año nuevo!","Felicità, salute e fortuna nel nuovo anno!"],"С Рождеством! Тепла и уюта вашему дому!":["Merry Christmas! Warmth to your home!","Frohe Weihnachten! Ein warmes Zuhause!","Joyeux Noël ! Chaleur dans votre foyer !","¡Feliz Navidad! ¡Calor para tu hogar!","Buon Natale! Calore alla tua casa!"],"Праздничный":["Festive","Festlich","Festif","Festivo","Festoso"],"Классический":["Classic","Klassisch","Classique","Clásico","Classico"],"Простой":["Simple","Schlicht","Simple","Sencillo","Semplice"],"Весёлый":["Fun","Verspielt","Amusant","Divertido","Allegro"],"Текст внизу":["Text at bottom","Text unten","Texte en bas","Texto abajo","Testo in basso"],"Текст в центре":["Text in center","Text in der Mitte","Texte au centre","Texto al centro","Testo al centro"],"Текст вверху":["Text at top","Text oben","Texte en haut","Texto arriba","Testo in alto"],"Цвет":["Color","Farbe","Couleur","Color","Colore"],"Убрать наклейку":["Remove sticker","Sticker entfernen","Retirer l’autocollant","Quitar pegatina","Rimuovi adesivo"],"Скачать открытку":["Download card","Karte herunterladen","Télécharger la carte","Descargar postal","Scarica cartolina"],"Поделиться":["Share","Teilen","Partager","Compartir","Condividi"],"Ссылка на открытку":["Card link","Link zur Karte","Lien vers la carte","Enlace a la postal","Link alla cartolina"],"Загружаю фото...":["Loading photo...","Foto wird geladen...","Chargement de la photo...","Cargando foto...","Caricamento foto..."],"Ваше фото":["Your photo","Dein Foto","Votre photo","Tu foto","La tua foto"],"Подробнее":["Details","Mehr","Détails","Más información","Dettagli"],"О сайте":["About","Über die Seite","À propos","Acerca de","Informazioni"],"Конфиденциальность":["Privacy","Datenschutz","Confidentialité","Privacidad","Privacy"],"Lumora — галерея фотографий с Викисклада с избранным, альбомами и открытками. Автор и лицензия показаны в крупном просмотре.":["Lumora is a gallery of Wikimedia Commons photos with favorites, albums and cards. Author and license are shown in the viewer and via the link under each photo.","Lumora ist eine Galerie mit Fotos von Wikimedia Commons, mit Favoriten, Alben und Grußkarten. Autor und Lizenz stehen in der Großansicht und im Link unter jedem Foto.","Lumora est une galerie de photos de Wikimedia Commons avec favoris, albums et cartes. L’auteur et la licence sont indiqués en grand affichage et via le lien sous chaque photo.","Lumora es una galería de fotos de Wikimedia Commons con favoritos, álbumes y postales. El autor y la licencia aparecen en la vista ampliada y en el enlace bajo cada foto.","Lumora è una galleria di foto di Wikimedia Commons con preferiti, album e cartoline. Autore e licenza sono indicati nella vista ingrandita e nel link sotto ogni foto."],"Аккаунт, избранное, альбомы, история поиска и добавленные фото хранятся в твоём браузере. Запросы поиска и картинки идут на серверы Викимедиа, шрифт загружается от Google; эти сервисы видят твой IP-адрес. Удалить аккаунт с его фото и избранным можно в профиле.":["Your account, favorites, albums, search history and photos are stored in your browser. Searches and pictures go through Wikimedia servers and the font comes from Google; these services see your IP address. You can delete your account in your profile.","Konto, Favoriten, Alben, Suchverlauf und Fotos werden in deinem Browser gespeichert. Suchanfragen und Bilder laufen über Wikimedia-Server, die Schrift kommt von Google; diese Dienste sehen deine IP-Adresse. Dein Konto kannst du im Profil löschen.","Votre compte, vos favoris, albums, l’historique de recherche et vos photos sont conservés dans votre navigateur. Les recherches et les images passent par les serveurs de Wikimedia et la police vient de Google ; ces services voient votre adresse IP. Vous pouvez supprimer le compte dans le profil.","Tu cuenta, favoritos, álbumes, historial de búsqueda y fotos se guardan en tu navegador. Las búsquedas e imágenes pasan por servidores de Wikimedia y la fuente viene de Google; estos servicios ven tu dirección IP. Puedes eliminar la cuenta en el perfil.","Account, preferiti, album, cronologia di ricerca e foto restano nel tuo browser. Ricerche e immagini passano dai server Wikimedia e il font viene da Google; questi servizi vedono il tuo indirizzo IP. Puoi eliminare l’account nel profilo."],"Все":["All","Alle","Tout","Todo","Tutto"],"Ёлки":["Christmas trees","Tannenbäume","Sapins de Noël","Árboles de Navidad","Alberi di Natale"],"Санта":["Santa","Weihnachtsmann","Père Noël","Papá Noel","Babbo Natale"],"Снеговики":["Snowmen","Schneemänner","Bonshommes de neige","Muñecos de nieve","Pupazzi di neve"],"Игрушки":["Ornaments","Christbaumschmuck","Décorations","Adornos","Addobbi"],"Салюты":["Fireworks","Feuerwerk","Feux d’artifice","Fuegos artificiales","Fuochi d’artificio"],"Зима":["Winter","Winter","Hiver","Invierno","Inverno"],"Сладости":["Sweets","Süßes","Douceurs","Dulces","Dolci"],"Животные":["Animals","Tiere","Animaux","Animales","Animali"],"Природа":["Nature","Natur","Nature","Naturaleza","Natura"],"Растения":["Plants","Pflanzen","Plantes","Plantas","Piante"],"Транспорт":["Vehicles","Fahrzeuge","Transports","Vehículos","Veicoli"],"Места":["Places","Orte","Lieux","Lugares","Luoghi"],"Еда":["Food","Essen","Nourriture","Comida","Cibo"],"Спорт":["Sport","Sport","Sport","Deporte","Sport"],"Наука и техника":["Science and tech","Wissenschaft und Technik","Sciences et technique","Ciencia y tecnología","Scienza e tecnica"],"Культура и хобби":["Culture and hobbies","Kultur und Hobbys","Culture et loisirs","Cultura y aficiones","Cultura e hobby"],"Праздники и сезоны":["Holidays and seasons","Feste und Jahreszeiten","Fêtes et saisons","Fiestas y estaciones","Feste e stagioni"],"Кошки":["Cat","Katzen","Chats","Gatos","Gatti"],"Собаки":["Dog","Hunde","Chiens","Perros","Cani"],"Лошади":["Horse","Pferde","Chevaux","Caballos","Cavalli"],"Птицы":["Bird","Vögel","Oiseaux","Aves","Uccelli"],"Рыбы":["Fish","Fische","Poissons","Peces","Pesci"],"Бабочки":["Butterfly","Schmetterlinge","Papillons","Mariposas","Farfalle"],"Львы":["Lion","Löwen","Lions","Leones","Leoni"],"Тигры":["Tiger","Tiger","Tigres","Tigres","Tigri"],"Медведи":["Bear","Bären","Ours","Osos","Orsi"],"Слоны":["Elephant","Elefanten","Éléphants","Elefantes","Elefanti"],"Лисы":["Red fox","Füchse","Renards","Zorros","Volpi"],"Дельфины":["Dolphin","Delfine","Dauphins","Delfines","Delfini"],"Насекомые":["Insect","Insekten","Insectes","Insectos","Insetti"],"Рептилии":["Reptile","Reptilien","Reptiles","Reptiles","Rettili"],"Горы":["Mountain","Berge","Montagnes","Montañas","Montagne"],"Водопады":["Waterfall","Wasserfälle","Cascades","Cascadas","Cascate"],"Реки":["River","Flüsse","Rivières","Ríos","Fiumi"],"Озёра":["Lake","Seen","Lacs","Lagos","Laghi"],"Океан":["Ocean","Ozean","Océan","Océano","Oceano"],"Пляжи":["Beach","Strände","Plages","Playas","Spiagge"],"Леса":["Forest","Wälder","Forêts","Bosques","Foreste"],"Пустыни":["Desert","Wüsten","Déserts","Desiertos","Deserti"],"Вулканы":["Volcano","Vulkane","Volcans","Volcanes","Vulcani"],"Закаты":["Sunset","Sonnenuntergänge","Couchers de soleil","Atardeceres","Tramonti"],"Небо":["Clouds sky","Himmel","Ciel","Cielo","Cielo"],"Молнии":["Lightning","Blitze","Éclairs","Rayos","Fulmini"],"Северное сияние":["Aurora borealis","Polarlicht","Aurores boréales","Auroras boreales","Aurora boreale"],"Цветы":["Flowers","Blumen","Fleurs","Flores","Fiori"],"Розы":["Rose flower","Rosen","Roses","Rosas","Rose"],"Подсолнухи":["Sunflower","Sonnenblumen","Tournesols","Girasoles","Girasoli"],"Деревья":["Tree","Bäume","Arbres","Árboles","Alberi"],"Грибы":["Mushroom","Pilze","Champignons","Setas","Funghi"],"Кактусы":["Cactus","Kakteen","Cactus","Cactus","Cactus"],"Сады":["Garden","Gärten","Jardins","Jardines","Giardini"],"Машины":["Car","Autos","Voitures","Coches","Auto"],"Спорткары":["Sports car","Sportwagen","Voitures de sport","Deportivos","Auto sportive"],"Мотоциклы":["Motorcycle","Motorräder","Motos","Motos","Moto"],"Велосипеды":["Bicycle","Fahrräder","Vélos","Bicicletas","Biciclette"],"Поезда":["Train","Züge","Trains","Trenes","Treni"],"Самолёты":["Airplane","Flugzeuge","Avions","Aviones","Aerei"],"Вертолёты":["Helicopter","Hubschrauber","Hélicoptères","Helicópteros","Elicotteri"],"Корабли":["Ship","Schiffe","Bateaux","Barcos","Navi"],"Тракторы":["Tractor","Traktoren","Tracteurs","Tractores","Trattori"],"Города мира":["City skyline","Städte","Villes","Ciudades","Città"],"Замки":["Castle","Burgen","Châteaux","Castillos","Castelli"],"Мосты":["Bridge","Brücken","Ponts","Puentes","Ponti"],"Маяки":["Lighthouse","Leuchttürme","Phares","Faros","Fari"],"Храмы":["Temple","Tempel","Temples","Templos","Templi"],"Небоскрёбы":["Skyscraper","Wolkenkratzer","Gratte-ciel","Rascacielos","Grattacieli"],"Деревни":["Village","Dörfer","Villages","Pueblos","Villaggi"],"Музеи":["Museum building","Museen","Musées","Museos","Musei"],"Парки":["Park","Parks","Parcs","Parques","Parchi"],"Острова":["Island","Inseln","Îles","Islas","Isole"],"Фрукты":["Fruit","Obst","Fruits","Frutas","Frutta"],"Овощи":["Vegetables","Gemüse","Légumes","Verduras","Verdura"],"Выпечка":["Bread bakery","Gebäck","Pains","Panadería","Pane"],"Торты":["Cake","Torten","Gâteaux","Tartas","Torte"],"Пицца":["Pizza","Pizza","Pizza","Pizza","Pizza"],"Суши":["Sushi","Sushi","Sushi","Sushi","Sushi"],"Кофе":["Coffee cup","Kaffee","Café","Café","Caffè"],"Напитки":["Drinks","Getränke","Boissons","Bebidas","Bevande"],"Футбол":["Football match","Fußball","Football","Fútbol","Calcio"],"Баскетбол":["Basketball game","Basketball","Basket","Baloncesto","Basket"],"Хоккей":["Ice hockey","Eishockey","Hockey","Hockey","Hockey"],"Теннис":["Tennis player","Tennis","Tennis","Tenis","Tennis"],"Плавание":["Swimming competition","Schwimmen","Natation","Natación","Nuoto"],"Лыжи":["Skiing","Ski","Ski","Esquí","Sci"],"Скейтбординг":["Skateboarding","Skateboard","Skateboard","Monopatín","Skateboard"],"Гимнастика":["Gymnastics","Turnen","Gymnastique","Gimnasia","Ginnastica"],"Шахматы":["Chess","Schach","Échecs","Ajedrez","Scacchi"],"Космонавты":["Astronaut","Astronauten","Astronautes","Astronautas","Astronauti"],"Планеты":["Planet","Planeten","Planètes","Planetas","Pianeti"],"Галактики":["Galaxy","Galaxien","Galaxies","Galaxias","Galassie"],"Ракеты":["Rocket launch","Raketen","Fusées","Cohetes","Razzi"],"Роботы":["Robot","Roboter","Robots","Robots","Robot"],"Компьютеры":["Computer","Computer","Ordinateurs","Ordenadores","Computer"],"Телефоны":["Smartphone","Handys","Téléphones","Teléfonos","Telefoni"],"Микромир":["Microscope image","Mikrowelt","Micromonde","Micromundo","Micromondo"],"Музыка":["Musical instruments","Musik","Musique","Música","Musica"],"Танцы":["Dance","Tanz","Danse","Baile","Danza"],"Театр":["Theatre stage","Theater","Théâtre","Teatro","Teatro"],"Архитектура":["Architecture","Architektur","Architecture","Arquitectura","Architettura"],"Книги":["Books library","Bücher","Livres","Libros","Libri"],"Мода":["Fashion dress","Mode","Mode","Moda","Moda"],"Игрушки для детей":["Toys","Spielzeug","Jouets","Juguetes","Giocattoli"],"Рыбалка":["Fishing","Angeln","Pêche","Pesca","Pesca"],"Походы":["Camping tent","Camping","Camping","Acampada","Campeggio"],"Весна":["Spring blossom","Frühling","Printemps","Primavera","Primavera"],"Лето":["Summer landscape","Sommer","Été","Verano","Estate"],"Осень":["Autumn leaves","Herbst","Automne","Otoño","Autunno"],"Зимние пейзажи":["Winter landscape","Winterlandschaften","Paysages d’hiver","Paisajes de invierno","Paesaggi invernali"],"День рождения":["Birthday cake","Geburtstag","Anniversaire","Cumpleaños","Compleanno"],"Свадьбы":["Wedding","Hochzeiten","Mariages","Bodas","Matrimoni"],"Пасха":["Easter eggs","Ostern","Pâques","Pascua","Pasqua"],"Хэллоуин":["Halloween pumpkin","Halloween","Halloween","Halloween","Halloween"],"Фейерверки":["Fireworks","Feuerwerke","Feux d’artifice","Fuegos artificiales","Fuochi d’artificio"],"Редактировать":["Edit","Bearbeiten","Modifier","Editar","Modifica"],"Редактор фото":["Photo editor","Fotoeditor","Éditeur photo","Editor de fotos","Editor foto"],"Повернуть":["Rotate","Drehen","Pivoter","Girar","Ruota"],"Яркость":["Brightness","Helligkeit","Luminosité","Brillo","Luminosità"],"Фильтр":["Filter","Filter","Filtre","Filtro","Filtro"],"Без фильтра":["No filter","Kein Filter","Sans filtre","Sin filtro","Senza filtro"],"Чёрно-белый":["Black and white","Schwarzweiß","Noir et blanc","Blanco y negro","Bianco e nero"],"Сепия":["Sepia","Sepia","Sépia","Sepia","Seppia"],"Яркие цвета":["Vivid colors","Kräftige Farben","Couleurs vives","Colores vivos","Colori vivaci"],"Формат":["Format","Format","Format","Formato","Formato"],"Как есть":["As is","Unverändert","Tel quel","Como está","Com’è"],"Квадрат":["Square","Quadrat","Carré","Cuadrado","Quadrato"],"Обои для телефона":["Phone wallpaper","Handy-Hintergrund","Fond de téléphone","Fondo para móvil","Sfondo telefono"],"Обои для компьютера":["Desktop wallpaper","Desktop-Hintergrund","Fond d’ordinateur","Fondo de escritorio","Sfondo computer"],"Сдвиг кадра":["Crop position","Ausschnitt","Cadrage","Encuadre","Inquadratura"],"Коллаж":["Collage","Collage","Collage","Collage","Collage"],"Нужно хотя бы 2 фото.":["At least 2 photos needed.","Mindestens 2 Fotos nötig.","Il faut au moins 2 photos.","Se necesitan al menos 2 fotos.","Servono almeno 2 foto."],"Готовлю коллаж...":["Making collage...","Collage wird erstellt...","Création du collage...","Creando collage...","Creo il collage..."],"Цвет сайта:":["Site color:","Farbe der Seite:","Couleur du site :","Color del sitio:","Colore del sito:"],"Цвет сайта":["Site color","Farbe der Seite","Couleur du site","Color del sitio","Colore del sito"],"Синий":["Blue","Blau","Bleu","Azul","Blu"],"Зелёный":["Green","Grün","Vert","Verde","Verde"],"Фиолетовый":["Purple","Violett","Violet","Morado","Viola"],"Оранжевый":["Orange","Orange","Orange","Naranja","Arancione"],"Недавние":["Recent","Zuletzt","Récentes","Recientes","Recenti"],"Выбрать":["Select","Auswählen","Sélectionner","Seleccionar","Seleziona"],"Цвет фото":["Photo color","Fotofarbe","Couleur de la photo","Color de la foto","Colore della foto"],"Любой цвет":["Any color","Jede Farbe","Toute couleur","Cualquier color","Qualsiasi colore"],"Красный":["Red","Rot","Rouge","Rojo","Rosso"],"Жёлтый":["Yellow","Gelb","Jaune","Amarillo","Giallo"],"Качество фото":["Photo quality","Fotoqualität","Qualité","Calidad","Qualità"],"Любое качество":["Any quality","Jede Qualität","Toute qualité","Cualquier calidad","Qualsiasi qualità"],"Большие":["Large","Groß","Grandes","Grandes","Grandi"],"Очень большие":["Very large","Sehr groß","Très grandes","Muy grandes","Molto grandi"],"♥ В избранное":["♥ Add to favorites","♥ Zu Favoriten","♥ Aux favoris","♥ A favoritos","♥ Nei preferiti"],"Выбрано":["Selected","Ausgewählt","Sélectionnées","Seleccionadas","Selezionate"],"Добавлено в избранное":["Added to favorites","Zu Favoriten hinzugefügt","Ajoutées aux favoris","Añadidas a favoritos","Aggiunte ai preferiti"],"Ты ещё ничего не открывал крупно.":["You haven’t opened any photo yet.","Noch kein Foto geöffnet.","Aucune photo ouverte pour l’instant.","Aún no has abierto ninguna foto.","Non hai ancora aperto foto."],"Похожее фото":["Similar photo","Ähnliches Foto","Photo similaire","Foto similar","Foto simile"],"Написать нам":["Contact us","Schreib uns","Nous écrire","Escríbenos","Scrivici"],"Почта для связи пока не указана.":["No contact email yet.","Noch keine Kontaktadresse.","Pas encore d’adresse de contact.","Aún no hay correo de contacto.","Nessuna email di contatto."]};
+const SLOVAR = {"Что найти? Например: red car":["What to find? E.g. red car","Was suchst du? Z. B. red car","Que chercher ? Ex. red car","¿Qué buscas? Ej. red car","Cosa cerchi? Es. red car","Що знайти? Наприклад: red car"],"Поиск фото":["Photo search","Fotosuche","Recherche de photos","Buscar fotos","Ricerca foto","Пошук фото"],"Найти":["Search","Suchen","Rechercher","Buscar","Cerca","Знайти"],"Настройки":["Settings","Einstellungen","Paramètres","Ajustes","Impostazioni","Налаштування"],"Меню настроек":["Settings menu","Einstellungsmenü","Menu des paramètres","Menú de ajustes","Menu impostazioni","Меню налаштувань"],"Случайное фото":["Random photo","Zufallsfoto","Photo au hasard","Foto aleatoria","Foto a caso","Випадкове фото"],"Избранное":["Favorites","Favoriten","Favoris","Favoritos","Preferiti","Обране"],"Все формы":["All shapes","Alle Formate","Tous les formats","Todos los formatos","Tutti i formati","Усі форми"],"Вертикальные":["Portrait","Hochformat","Portrait","Vertical","Verticali","Вертикальні"],"Горизонтальные":["Landscape","Querformat","Paysage","Horizontal","Orizzontali","Горизонтальні"],"Оформление:":["Appearance:","Darstellung:","Apparence :","Apariencia:","Aspetto:","Оформлення:"],"Тёмная тема":["Dark theme","Dunkles Design","Thème sombre","Tema oscuro","Tema scuro","Темна тема"],"Светлая тема":["Light theme","Helles Design","Thème clair","Tema claro","Tema chiaro","Світла тема"],"Выключить снег":["Snow off","Schnee aus","Couper la neige","Quitar la nieve","Togli la neve","Вимкнути сніг"],"Включить снег":["Snow on","Schnee an","Activer la neige","Poner nieve","Metti la neve","Увімкнути сніг"],"Язык:":["Language:","Sprache:","Langue :","Idioma:","Lingua:","Мова:"],"Язык":["Language","Sprache","Langue","Idioma","Lingua","Мова"],"Категории:":["Categories:","Kategorien:","Catégories :","Categorías:","Categorie:","Категорії:"],"Показать ещё":["Show more","Mehr anzeigen","Voir plus","Ver más","Mostra altro","Показати ще"],"Показать картинки":["Show pictures","Bilder anzeigen","Afficher les images","Mostrar imágenes","Mostra immagini","Показати картинки"],"Загружаю картинки...":["Loading pictures...","Bilder werden geladen...","Chargement des images...","Cargando imágenes...","Caricamento immagini...","Завантажую картинки..."],"Загружаю...":["Loading...","Lädt...","Chargement...","Cargando...","Caricamento...","Завантажую..."],"Показано картинок":["Pictures shown","Angezeigte Bilder","Images affichées","Imágenes mostradas","Immagini mostrate","Показано картинок"],"Ничего не нашлось. Попробуй другие слова, лучше по-английски.":["Nothing found. Try other words.","Nichts gefunden. Versuche andere Wörter.","Aucun résultat. Essayez d’autres mots.","No hay resultados. Prueba otras palabras.","Nessun risultato. Prova altre parole.","Нічого не знайшлося. Спробуй інші слова, краще англійською."],"Скачать":["Download","Herunterladen","Télécharger","Descargar","Scarica","Завантажити"],"Автор и лицензия":["Author and license","Autor und Lizenz","Auteur et licence","Autor y licencia","Autore e licenza","Автор і ліцензія"],"Открытка":["Card","Grußkarte","Carte","Postal","Cartolina","Листівка"],"Удалить":["Delete","Löschen","Supprimer","Eliminar","Elimina","Видалити"],"Подпись":["Caption","Bildunterschrift","Légende","Leyenda","Didascalia","Підпис"],"Подпись к фото":["Photo caption","Bildunterschrift","Légende de la photo","Leyenda de la foto","Didascalia della foto","Підпис до фото"],"Подпись сохранена.":["Caption saved.","Gespeichert.","Légende enregistrée.","Leyenda guardada.","Didascalia salvata.","Підпис збережено."],"Точно удалить это фото?":["Delete this photo?","Dieses Foto löschen?","Supprimer cette photo ?","¿Eliminar esta foto?","Eliminare questa foto?","Точно видалити це фото?"],"В избранное":["Add to favorites","Zu Favoriten","Ajouter aux favoris","Añadir a favoritos","Aggiungi ai preferiti","В обране"],"Без альбома":["No album","Ohne Album","Sans album","Sin álbum","Senza album","Без альбому"],"Положить в альбом":["Add to album","Ins Album legen","Ajouter à un album","Añadir a un álbum","Aggiungi a un album","Покласти в альбом"],"Всё избранное":["All favorites","Alle Favoriten","Tous les favoris","Todos los favoritos","Tutti i preferiti","Усе обране"],"В избранном":["In favorites","In Favoriten","Dans les favoris","En favoritos","Nei preferiti","В обраному"],"Пока пусто. Нажми ♡ под фото на главной.":["Empty. Tap ♡ under a photo.","Noch leer. Tippe auf ♡ unter einem Foto.","Vide. Touchez ♡ sous une photo.","Vacío. Pulsa ♡ bajo una foto.","Vuoto. Tocca ♡ sotto una foto.","Поки порожньо. Натисни ♡ під фото на головній."],"Мои фото":["My photos","Meine Fotos","Mes photos","Mis fotos","Le mie foto","Мої фото"],"Моих фото":["My photos","Meine Fotos","Mes photos","Mis fotos","Le mie foto","Моїх фото"],"Пока пусто. Нажми «Добавить фото».":["Empty. Tap “Add photo”.","Noch leer. Tippe auf „Foto hinzufügen“.","Vide. Touchez « Ajouter une photo ».","Vacío. Pulsa «Añadir foto».","Vuoto. Tocca «Aggiungi foto».","Поки порожньо. Натисни «Додати фото»."],"Добавить фото":["Add photo","Foto hinzufügen","Ajouter une photo","Añadir foto","Aggiungi foto","Додати фото"],"Добавляю...":["Adding...","Wird hinzugefügt...","Ajout...","Añadiendo...","Aggiunta...","Додаю..."],"Альбом":["Album","Album","Album","Álbum","Album","Альбом"],"Новый альбом":["New album","Neues Album","Nouvel album","Álbum nuevo","Nuovo album","Новий альбом"],"Создать":["Create","Erstellen","Créer","Crear","Crea","Створити"],"Переименовать":["Rename","Umbenennen","Renommer","Renombrar","Rinomina","Перейменувати"],"Удалить альбом":["Delete album","Album löschen","Supprimer l’album","Eliminar álbum","Elimina album","Видалити альбом"],"Удалить альбом? Фото останутся в избранном.":["Delete album? Photos stay in favorites.","Album löschen? Die Fotos bleiben Favoriten.","Supprimer l’album ? Les photos restent en favoris.","¿Eliminar el álbum? Las fotos siguen en favoritos.","Eliminare l’album? Le foto restano nei preferiti.","Видалити альбом? Фото залишаться в обраному."],"Сохранить копию":["Save backup","Sicherung speichern","Sauvegarder une copie","Guardar copia","Salva copia","Зберегти копію"],"Загрузить копию":["Load backup","Sicherung laden","Charger une copie","Cargar copia","Carica copia","Завантажити копію"],"На главную":["Home","Startseite","Accueil","Inicio","Home","На головну"],"Выйти":["Log out","Abmelden","Se déconnecter","Cerrar sesión","Esci","Вийти"],"Мой профиль":["My profile","Mein Profil","Mon profil","Mi perfil","Il mio profilo","Мій профіль"],"Войти":["Log in","Anmelden","Se connecter","Iniciar sesión","Accedi","Увійти"],"Сменить пароль":["Change password","Passwort ändern","Changer le mot de passe","Cambiar contraseña","Cambia password","Змінити пароль"],"Удалить аккаунт":["Delete account","Konto löschen","Supprimer le compte","Eliminar cuenta","Elimina account","Видалити акаунт"],"Поиск по подписям":["Search captions","Untertitel durchsuchen","Chercher dans les légendes","Buscar en las leyendas","Cerca nelle didascalie","Пошук за підписами"],"Регистрация":["Sign up","Registrierung","Inscription","Registro","Registrazione","Реєстрація"],"Вход":["Log in","Anmeldung","Se connecter","Iniciar sesión","Accedi","Вхід"],"Имя":["Name","Name","Nom","Nombre","Nome","Ім’я"],"Почта":["Email","E-Mail","E-mail","Correo","E-mail","Пошта"],"Пароль (от 6 символов)":["Password (6+ characters)","Passwort (ab 6 Zeichen)","Mot de passe (6 caractères min.)","Contraseña (mín. 6 caracteres)","Password (min. 6 caratteri)","Пароль (від 6 символів)"],"Зарегистрироваться":["Sign up","Registrieren","Inscription","Registro","Registrazione","Зареєструватися"],"У меня уже есть аккаунт":["I have an account","Ich habe ein Konto","J’ai déjà un compte","Ya tengo cuenta","Ho già un account","У мене вже є акаунт"],"Создать аккаунт":["Create account","Konto erstellen","Créer un compte","Crear cuenta","Crea account","Створити акаунт"],"Закрыть":["Close","Schließen","Fermer","Cerrar","Chiudi","Закрити"],"Такая почта уже зарегистрирована.":["Email already registered.","E-Mail bereits registriert.","Cet e-mail est déjà inscrit.","Este correo ya está registrado.","E-mail già registrata.","Таку пошту вже зареєстровано."],"Неверная почта или пароль.":["Wrong email or password.","E-Mail oder Passwort falsch.","E-mail ou mot de passe incorrect.","Correo o contraseña incorrectos.","E-mail o password errati.","Неправильна пошта або пароль."],"Текущий пароль":["Current password","Aktuelles Passwort","Mot de passe actuel","Contraseña actual","Password attuale","Поточний пароль"],"Новый пароль (от 6 символов)":["New password (6+ characters)","Neues Passwort (ab 6 Zeichen)","Nouveau mot de passe (6 min.)","Nueva contraseña (mín. 6)","Nuova password (min. 6)","Новий пароль (від 6 символів)"],"Готово":["Done","Fertig","Valider","Listo","Fatto","Готово"],"Отмена":["Cancel","Abbrechen","Annuler","Cancelar","Annulla","Скасувати"],"Текущий пароль неверный.":["Current password is wrong.","Aktuelles Passwort ist falsch.","Le mot de passe actuel est incorrect.","La contraseña actual es incorrecta.","La password attuale è errata.","Поточний пароль неправильний."],"Пароль изменён.":["Password changed.","Passwort geändert.","Mot de passe changé.","Contraseña cambiada.","Password cambiata.","Пароль змінено."],"Будут удалены аккаунт, избранное, альбомы и твои фото.":["Your account, favorites, albums and photos will be deleted.","Konto, Favoriten, Alben und Fotos werden gelöscht.","Le compte, les favoris, les albums et vos photos seront supprimés.","Se eliminarán la cuenta, favoritos, álbumes y tus fotos.","Account, preferiti, album e foto saranno eliminati.","Буде видалено акаунт, обране, альбоми та твої фото."],"Какой размер скачать?":["Which size?","Welche Größe?","Quelle taille ?","¿Qué tamaño?","Quale dimensione?","Який розмір завантажити?"],"Для телефона":["For phone","Fürs Handy","Pour téléphone","Para móvil","Per telefono","Для телефона"],"Для компьютера":["For computer","Für den Computer","Pour ordinateur","Para ordenador","Per computer","Для комп’ютера"],"Оригинал":["Original","Original","Originale","Original","Originale","Оригінал"],"Готовые поздравления":["Ready greetings","Fertige Grüße","Vœux tout prêts","Felicitaciones listas","Auguri pronti","Готові привітання"],"С Новым годом!":["Happy New Year!","Frohes neues Jahr!","Bonne année !","¡Feliz Año Nuevo!","Buon anno!","З Новим роком!"],"С Новым годом! Пусть сбудутся все мечты!":["Happy New Year! May your dreams come true!","Frohes neues Jahr! Mögen deine Träume wahr werden!","Bonne année ! Que vos rêves se réalisent !","¡Feliz Año Nuevo! ¡Que se cumplan tus sueños!","Buon anno! Che i tuoi sogni si avverino!","З Новим роком! Нехай здійсняться всі мрії!"],"Счастья, здоровья и удачи в новом году!":["Joy, health and luck in the new year!","Glück und Gesundheit im neuen Jahr!","Bonheur, santé et chance pour la nouvelle année !","¡Felicidad, salud y suerte en el año nuevo!","Felicità, salute e fortuna nel nuovo anno!","Щастя, здоров’я й удачі в новому році!"],"С Рождеством! Тепла и уюта вашему дому!":["Merry Christmas! Warmth to your home!","Frohe Weihnachten! Ein warmes Zuhause!","Joyeux Noël ! Chaleur dans votre foyer !","¡Feliz Navidad! ¡Calor para tu hogar!","Buon Natale! Calore alla tua casa!","З Різдвом! Тепла й затишку вашому дому!"],"Праздничный":["Festive","Festlich","Festif","Festivo","Festoso","Святковий"],"Классический":["Classic","Klassisch","Classique","Clásico","Classico","Класичний"],"Простой":["Simple","Schlicht","Simple","Sencillo","Semplice","Простий"],"Весёлый":["Fun","Verspielt","Amusant","Divertido","Allegro","Веселий"],"Текст внизу":["Text at bottom","Text unten","Texte en bas","Texto abajo","Testo in basso","Текст унизу"],"Текст в центре":["Text in center","Text in der Mitte","Texte au centre","Texto al centro","Testo al centro","Текст у центрі"],"Текст вверху":["Text at top","Text oben","Texte en haut","Texto arriba","Testo in alto","Текст угорі"],"Цвет":["Color","Farbe","Couleur","Color","Colore","Колір"],"Убрать наклейку":["Remove sticker","Sticker entfernen","Retirer l’autocollant","Quitar pegatina","Rimuovi adesivo","Прибрати наліпку"],"Скачать открытку":["Download card","Karte herunterladen","Télécharger la carte","Descargar postal","Scarica cartolina","Завантажити листівку"],"Поделиться":["Share","Teilen","Partager","Compartir","Condividi","Поділитися"],"Ссылка на открытку":["Card link","Link zur Karte","Lien vers la carte","Enlace a la postal","Link alla cartolina","Посилання на листівку"],"Загружаю фото...":["Loading photo...","Foto wird geladen...","Chargement de la photo...","Cargando foto...","Caricamento foto...","Завантажую фото..."],"Ваше фото":["Your photo","Dein Foto","Votre photo","Tu foto","La tua foto","Ваше фото"],"Подробнее":["Details","Mehr","Détails","Más información","Dettagli","Докладніше"],"О сайте":["About","Über die Seite","À propos","Acerca de","Informazioni","Про сайт"],"Конфиденциальность":["Privacy","Datenschutz","Confidentialité","Privacidad","Privacy","Конфіденційність"],"Lumora — галерея фотографий с Викисклада с избранным, альбомами и открытками. Автор и лицензия показаны в крупном просмотре.":["Lumora is a gallery of Wikimedia Commons photos with favorites, albums and cards. Author and license are shown in the viewer and via the link under each photo.","Lumora ist eine Galerie mit Fotos von Wikimedia Commons, mit Favoriten, Alben und Grußkarten. Autor und Lizenz stehen in der Großansicht und im Link unter jedem Foto.","Lumora est une galerie de photos de Wikimedia Commons avec favoris, albums et cartes. L’auteur et la licence sont indiqués en grand affichage et via le lien sous chaque photo.","Lumora es una galería de fotos de Wikimedia Commons con favoritos, álbumes y postales. El autor y la licencia aparecen en la vista ampliada y en el enlace bajo cada foto.","Lumora è una galleria di foto di Wikimedia Commons con preferiti, album e cartoline. Autore e licenza sono indicati nella vista ingrandita e nel link sotto ogni foto.","Lumora — галерея фотографій із Вікісховища з обраним, альбомами та листівками. Автор і ліцензія показані у великому перегляді та за посиланням під фото."],"Аккаунт, избранное, альбомы, история поиска и добавленные фото хранятся в твоём браузере. Запросы поиска и картинки идут на серверы Викимедиа, шрифт загружается от Google; эти сервисы видят твой IP-адрес. Удалить аккаунт с его фото и избранным можно в профиле.":["Your account, favorites, albums, search history and photos are stored in your browser. Searches and pictures go through Wikimedia servers and the font comes from Google; these services see your IP address. You can delete your account in your profile.","Konto, Favoriten, Alben, Suchverlauf und Fotos werden in deinem Browser gespeichert. Suchanfragen und Bilder laufen über Wikimedia-Server, die Schrift kommt von Google; diese Dienste sehen deine IP-Adresse. Dein Konto kannst du im Profil löschen.","Votre compte, vos favoris, albums, l’historique de recherche et vos photos sont conservés dans votre navigateur. Les recherches et les images passent par les serveurs de Wikimedia et la police vient de Google ; ces services voient votre adresse IP. Vous pouvez supprimer le compte dans le profil.","Tu cuenta, favoritos, álbumes, historial de búsqueda y fotos se guardan en tu navegador. Las búsquedas e imágenes pasan por servidores de Wikimedia y la fuente viene de Google; estos servicios ven tu dirección IP. Puedes eliminar la cuenta en el perfil.","Account, preferiti, album, cronologia di ricerca e foto restano nel tuo browser. Ricerche e immagini passano dai server Wikimedia e il font viene da Google; questi servizi vedono il tuo indirizzo IP. Puoi eliminare l’account nel profilo.","Акаунт, обране, альбоми, історія пошуку та додані фото зберігаються у твоєму браузері. Пошукові запити й картинки йдуть на сервери Вікімедіа, шрифт завантажується з Google; ці сервіси бачать твою IP-адресу. Видалити акаунт разом із фото та обраним можна в профілі."],"Все":["All","Alle","Tout","Todo","Tutto","Усі"],"Ёлки":["Christmas trees","Tannenbäume","Sapins de Noël","Árboles de Navidad","Alberi di Natale","Ялинки"],"Санта":["Santa","Weihnachtsmann","Père Noël","Papá Noel","Babbo Natale","Санта"],"Снеговики":["Snowmen","Schneemänner","Bonshommes de neige","Muñecos de nieve","Pupazzi di neve","Сніговики"],"Игрушки":["Ornaments","Christbaumschmuck","Décorations","Adornos","Addobbi","Іграшки"],"Салюты":["Fireworks","Feuerwerk","Feux d’artifice","Fuegos artificiales","Fuochi d’artificio","Салюти"],"Зима":["Winter","Winter","Hiver","Invierno","Inverno","Зима"],"Сладости":["Sweets","Süßes","Douceurs","Dulces","Dolci","Солодощі"],"Животные":["Animals","Tiere","Animaux","Animales","Animali","Тварини"],"Природа":["Nature","Natur","Nature","Naturaleza","Natura","Природа"],"Растения":["Plants","Pflanzen","Plantes","Plantas","Piante","Рослини"],"Транспорт":["Vehicles","Fahrzeuge","Transports","Vehículos","Veicoli","Транспорт"],"Места":["Places","Orte","Lieux","Lugares","Luoghi","Місця"],"Еда":["Food","Essen","Nourriture","Comida","Cibo","Їжа"],"Спорт":["Sport","Sport","Sport","Deporte","Sport","Спорт"],"Наука и техника":["Science and tech","Wissenschaft und Technik","Sciences et technique","Ciencia y tecnología","Scienza e tecnica","Наука і техніка"],"Культура и хобби":["Culture and hobbies","Kultur und Hobbys","Culture et loisirs","Cultura y aficiones","Cultura e hobby","Культура та хобі"],"Праздники и сезоны":["Holidays and seasons","Feste und Jahreszeiten","Fêtes et saisons","Fiestas y estaciones","Feste e stagioni","Свята й пори року"],"Кошки":["Cat","Katzen","Chats","Gatos","Gatti","Коти"],"Собаки":["Dog","Hunde","Chiens","Perros","Cani","Собаки"],"Лошади":["Horse","Pferde","Chevaux","Caballos","Cavalli","Коні"],"Птицы":["Bird","Vögel","Oiseaux","Aves","Uccelli","Птахи"],"Рыбы":["Fish","Fische","Poissons","Peces","Pesci","Риби"],"Бабочки":["Butterfly","Schmetterlinge","Papillons","Mariposas","Farfalle","Метелики"],"Львы":["Lion","Löwen","Lions","Leones","Leoni","Леви"],"Тигры":["Tiger","Tiger","Tigres","Tigres","Tigri","Тигри"],"Медведи":["Bear","Bären","Ours","Osos","Orsi","Ведмеді"],"Слоны":["Elephant","Elefanten","Éléphants","Elefantes","Elefanti","Слони"],"Лисы":["Red fox","Füchse","Renards","Zorros","Volpi","Лисиці"],"Дельфины":["Dolphin","Delfine","Dauphins","Delfines","Delfini","Дельфіни"],"Насекомые":["Insect","Insekten","Insectes","Insectos","Insetti","Комахи"],"Рептилии":["Reptile","Reptilien","Reptiles","Reptiles","Rettili","Плазуни"],"Горы":["Mountain","Berge","Montagnes","Montañas","Montagne","Гори"],"Водопады":["Waterfall","Wasserfälle","Cascades","Cascadas","Cascate","Водоспади"],"Реки":["River","Flüsse","Rivières","Ríos","Fiumi","Річки"],"Озёра":["Lake","Seen","Lacs","Lagos","Laghi","Озера"],"Океан":["Ocean","Ozean","Océan","Océano","Oceano","Океан"],"Пляжи":["Beach","Strände","Plages","Playas","Spiagge","Пляжі"],"Леса":["Forest","Wälder","Forêts","Bosques","Foreste","Ліси"],"Пустыни":["Desert","Wüsten","Déserts","Desiertos","Deserti","Пустелі"],"Вулканы":["Volcano","Vulkane","Volcans","Volcanes","Vulcani","Вулкани"],"Закаты":["Sunset","Sonnenuntergänge","Couchers de soleil","Atardeceres","Tramonti","Заходи сонця"],"Небо":["Clouds sky","Himmel","Ciel","Cielo","Cielo","Небо"],"Молнии":["Lightning","Blitze","Éclairs","Rayos","Fulmini","Блискавки"],"Северное сияние":["Aurora borealis","Polarlicht","Aurores boréales","Auroras boreales","Aurora boreale","Північне сяйво"],"Цветы":["Flowers","Blumen","Fleurs","Flores","Fiori","Квіти"],"Розы":["Rose flower","Rosen","Roses","Rosas","Rose","Троянди"],"Подсолнухи":["Sunflower","Sonnenblumen","Tournesols","Girasoles","Girasoli","Соняшники"],"Деревья":["Tree","Bäume","Arbres","Árboles","Alberi","Дерева"],"Грибы":["Mushroom","Pilze","Champignons","Setas","Funghi","Гриби"],"Кактусы":["Cactus","Kakteen","Cactus","Cactus","Cactus","Кактуси"],"Сады":["Garden","Gärten","Jardins","Jardines","Giardini","Сади"],"Машины":["Car","Autos","Voitures","Coches","Auto","Машини"],"Спорткары":["Sports car","Sportwagen","Voitures de sport","Deportivos","Auto sportive","Спорткари"],"Мотоциклы":["Motorcycle","Motorräder","Motos","Motos","Moto","Мотоцикли"],"Велосипеды":["Bicycle","Fahrräder","Vélos","Bicicletas","Biciclette","Велосипеди"],"Поезда":["Train","Züge","Trains","Trenes","Treni","Поїзди"],"Самолёты":["Airplane","Flugzeuge","Avions","Aviones","Aerei","Літаки"],"Вертолёты":["Helicopter","Hubschrauber","Hélicoptères","Helicópteros","Elicotteri","Гелікоптери"],"Корабли":["Ship","Schiffe","Bateaux","Barcos","Navi","Кораблі"],"Тракторы":["Tractor","Traktoren","Tracteurs","Tractores","Trattori","Трактори"],"Города мира":["City skyline","Städte","Villes","Ciudades","Città","Міста світу"],"Замки":["Castle","Burgen","Châteaux","Castillos","Castelli","Замки"],"Мосты":["Bridge","Brücken","Ponts","Puentes","Ponti","Мости"],"Маяки":["Lighthouse","Leuchttürme","Phares","Faros","Fari","Маяки"],"Храмы":["Temple","Tempel","Temples","Templos","Templi","Храми"],"Небоскрёбы":["Skyscraper","Wolkenkratzer","Gratte-ciel","Rascacielos","Grattacieli","Хмарочоси"],"Деревни":["Village","Dörfer","Villages","Pueblos","Villaggi","Села"],"Музеи":["Museum building","Museen","Musées","Museos","Musei","Музеї"],"Парки":["Park","Parks","Parcs","Parques","Parchi","Парки"],"Острова":["Island","Inseln","Îles","Islas","Isole","Острови"],"Фрукты":["Fruit","Obst","Fruits","Frutas","Frutta","Фрукти"],"Овощи":["Vegetables","Gemüse","Légumes","Verduras","Verdura","Овочі"],"Выпечка":["Bread bakery","Gebäck","Pains","Panadería","Pane","Випічка"],"Торты":["Cake","Torten","Gâteaux","Tartas","Torte","Торти"],"Пицца":["Pizza","Pizza","Pizza","Pizza","Pizza","Піца"],"Суши":["Sushi","Sushi","Sushi","Sushi","Sushi","Суші"],"Кофе":["Coffee cup","Kaffee","Café","Café","Caffè","Кава"],"Напитки":["Drinks","Getränke","Boissons","Bebidas","Bevande","Напої"],"Футбол":["Football match","Fußball","Football","Fútbol","Calcio","Футбол"],"Баскетбол":["Basketball game","Basketball","Basket","Baloncesto","Basket","Баскетбол"],"Хоккей":["Ice hockey","Eishockey","Hockey","Hockey","Hockey","Хокей"],"Теннис":["Tennis player","Tennis","Tennis","Tenis","Tennis","Теніс"],"Плавание":["Swimming competition","Schwimmen","Natation","Natación","Nuoto","Плавання"],"Лыжи":["Skiing","Ski","Ski","Esquí","Sci","Лижі"],"Скейтбординг":["Skateboarding","Skateboard","Skateboard","Monopatín","Skateboard","Скейтбординг"],"Гимнастика":["Gymnastics","Turnen","Gymnastique","Gimnasia","Ginnastica","Гімнастика"],"Шахматы":["Chess","Schach","Échecs","Ajedrez","Scacchi","Шахи"],"Космонавты":["Astronaut","Astronauten","Astronautes","Astronautas","Astronauti","Космонавти"],"Планеты":["Planet","Planeten","Planètes","Planetas","Pianeti","Планети"],"Галактики":["Galaxy","Galaxien","Galaxies","Galaxias","Galassie","Галактики"],"Ракеты":["Rocket launch","Raketen","Fusées","Cohetes","Razzi","Ракети"],"Роботы":["Robot","Roboter","Robots","Robots","Robot","Роботи"],"Компьютеры":["Computer","Computer","Ordinateurs","Ordenadores","Computer","Комп’ютери"],"Телефоны":["Smartphone","Handys","Téléphones","Teléfonos","Telefoni","Телефони"],"Микромир":["Microscope image","Mikrowelt","Micromonde","Micromundo","Micromondo","Мікросвіт"],"Музыка":["Musical instruments","Musik","Musique","Música","Musica","Музика"],"Танцы":["Dance","Tanz","Danse","Baile","Danza","Танці"],"Театр":["Theatre stage","Theater","Théâtre","Teatro","Teatro","Театр"],"Архитектура":["Architecture","Architektur","Architecture","Arquitectura","Architettura","Архітектура"],"Книги":["Books library","Bücher","Livres","Libros","Libri","Книги"],"Мода":["Fashion dress","Mode","Mode","Moda","Moda","Мода"],"Игрушки для детей":["Toys","Spielzeug","Jouets","Juguetes","Giocattoli","Дитячі іграшки"],"Рыбалка":["Fishing","Angeln","Pêche","Pesca","Pesca","Риболовля"],"Походы":["Camping tent","Camping","Camping","Acampada","Campeggio","Походи"],"Весна":["Spring blossom","Frühling","Printemps","Primavera","Primavera","Весна"],"Лето":["Summer landscape","Sommer","Été","Verano","Estate","Літо"],"Осень":["Autumn leaves","Herbst","Automne","Otoño","Autunno","Осінь"],"Зимние пейзажи":["Winter landscape","Winterlandschaften","Paysages d’hiver","Paisajes de invierno","Paesaggi invernali","Зимові пейзажі"],"День рождения":["Birthday cake","Geburtstag","Anniversaire","Cumpleaños","Compleanno","День народження"],"Свадьбы":["Wedding","Hochzeiten","Mariages","Bodas","Matrimoni","Весілля"],"Пасха":["Easter eggs","Ostern","Pâques","Pascua","Pasqua","Великдень"],"Хэллоуин":["Halloween pumpkin","Halloween","Halloween","Halloween","Halloween","Гелловін"],"Фейерверки":["Fireworks","Feuerwerke","Feux d’artifice","Fuegos artificiales","Fuochi d’artificio","Феєрверки"],"Редактировать":["Edit","Bearbeiten","Modifier","Editar","Modifica","Редагувати"],"Редактор фото":["Photo editor","Fotoeditor","Éditeur photo","Editor de fotos","Editor foto","Редактор фото"],"Повернуть":["Rotate","Drehen","Pivoter","Girar","Ruota","Повернути"],"Яркость":["Brightness","Helligkeit","Luminosité","Brillo","Luminosità","Яскравість"],"Фильтр":["Filter","Filter","Filtre","Filtro","Filtro","Фільтр"],"Без фильтра":["No filter","Kein Filter","Sans filtre","Sin filtro","Senza filtro","Без фільтра"],"Чёрно-белый":["Black and white","Schwarzweiß","Noir et blanc","Blanco y negro","Bianco e nero","Чорно-білий"],"Сепия":["Sepia","Sepia","Sépia","Sepia","Seppia","Сепія"],"Яркие цвета":["Vivid colors","Kräftige Farben","Couleurs vives","Colores vivos","Colori vivaci","Яскраві кольори"],"Формат":["Format","Format","Format","Formato","Formato","Формат"],"Как есть":["As is","Unverändert","Tel quel","Como está","Com’è","Як є"],"Квадрат":["Square","Quadrat","Carré","Cuadrado","Quadrato","Квадрат"],"Обои для телефона":["Phone wallpaper","Handy-Hintergrund","Fond de téléphone","Fondo para móvil","Sfondo telefono","Шпалери для телефона"],"Обои для компьютера":["Desktop wallpaper","Desktop-Hintergrund","Fond d’ordinateur","Fondo de escritorio","Sfondo computer","Шпалери для комп’ютера"],"Сдвиг кадра":["Crop position","Ausschnitt","Cadrage","Encuadre","Inquadratura","Зсув кадру"],"Коллаж":["Collage","Collage","Collage","Collage","Collage","Колаж"],"Нужно хотя бы 2 фото.":["At least 2 photos needed.","Mindestens 2 Fotos nötig.","Il faut au moins 2 photos.","Se necesitan al menos 2 fotos.","Servono almeno 2 foto.","Потрібно щонайменше 2 фото."],"Готовлю коллаж...":["Making collage...","Collage wird erstellt...","Création du collage...","Creando collage...","Creo il collage...","Готую колаж..."],"Цвет сайта:":["Site color:","Farbe der Seite:","Couleur du site :","Color del sitio:","Colore del sito:","Колір сайту:"],"Цвет сайта":["Site color","Farbe der Seite","Couleur du site","Color del sitio","Colore del sito","Колір сайту"],"Синий":["Blue","Blau","Bleu","Azul","Blu","Синій"],"Зелёный":["Green","Grün","Vert","Verde","Verde","Зелений"],"Фиолетовый":["Purple","Violett","Violet","Morado","Viola","Фіолетовий"],"Оранжевый":["Orange","Orange","Orange","Naranja","Arancione","Помаранчевий"],"Недавние":["Recent","Zuletzt","Récentes","Recientes","Recenti","Нещодавні"],"Выбрать":["Select","Auswählen","Sélectionner","Seleccionar","Seleziona","Вибрати"],"Цвет фото":["Photo color","Fotofarbe","Couleur de la photo","Color de la foto","Colore della foto","Колір фото"],"Любой цвет":["Any color","Jede Farbe","Toute couleur","Cualquier color","Qualsiasi colore","Будь-який колір"],"Красный":["Red","Rot","Rouge","Rojo","Rosso","Червоний"],"Жёлтый":["Yellow","Gelb","Jaune","Amarillo","Giallo","Жовтий"],"Качество фото":["Photo quality","Fotoqualität","Qualité","Calidad","Qualità","Якість фото"],"Любое качество":["Any quality","Jede Qualität","Toute qualité","Cualquier calidad","Qualsiasi qualità","Будь-яка якість"],"Большие":["Large","Groß","Grandes","Grandes","Grandi","Великі"],"Очень большие":["Very large","Sehr groß","Très grandes","Muy grandes","Molto grandi","Дуже великі"],"♥ В избранное":["♥ Add to favorites","♥ Zu Favoriten","♥ Aux favoris","♥ A favoritos","♥ Nei preferiti","♥ В обране"],"Выбрано":["Selected","Ausgewählt","Sélectionnées","Seleccionadas","Selezionate","Вибрано"],"Добавлено в избранное":["Added to favorites","Zu Favoriten hinzugefügt","Ajoutées aux favoris","Añadidas a favoritos","Aggiunte ai preferiti","Додано в обране"],"Ты ещё ничего не открывал крупно.":["You haven’t opened any photo yet.","Noch kein Foto geöffnet.","Aucune photo ouverte pour l’instant.","Aún no has abierto ninguna foto.","Non hai ancora aperto foto.","Ти ще нічого не відкривав великим."],"Похожее фото":["Similar photo","Ähnliches Foto","Photo similaire","Foto similar","Foto simile","Схоже фото"],"Написать нам":["Contact us","Schreib uns","Nous écrire","Escríbenos","Scrivici","Написати нам"],"Почта для связи пока не указана.":["No contact email yet.","Noch keine Kontaktadresse.","Pas encore d’adresse de contact.","Aún no hay correo de contacto.","Nessuna email di contatto.","Пошту для зв’язку ще не вказано."],"С днём рождения! Счастья и радости!":["Happy birthday! Joy and happiness!","Alles Gute zum Geburtstag!","Joyeux anniversaire !","¡Feliz cumpleaños!","Buon compleanno!","З днем народження! Щастя й радості!"],"С 8 Марта! Весны в душе и улыбок!":["Happy Women’s Day!","Alles Gute zum Frauentag!","Bonne fête des femmes !","¡Feliz Día de la Mujer!","Buona festa della donna!","З 8 Березня! Весни в душі та усмішок!"],"Светлой Пасхи! Мира и добра вашему дому!":["Happy Easter!","Frohe Ostern!","Joyeuses Pâques !","¡Felices Pascuas!","Buona Pasqua!","Світлого Великодня! Миру й добра вашому дому!"],"Поздравляю! Так держать!":["Congratulations! Keep it up!","Glückwunsch! Weiter so!","Félicitations ! Continue !","¡Enhorabuena! ¡Sigue así!","Complimenti! Continua così!","Вітаю! Так тримати!"],"Перетащи надпись или наклейку прямо по фото.":["Drag the text or sticker on the photo.","Ziehe Text oder Sticker auf dem Foto.","Faites glisser le texte ou l’autocollant sur la photo.","Arrastra el texto o la pegatina sobre la foto.","Trascina il testo o l’adesivo sulla foto.","Перетягни напис або наліпку прямо по фото."]};
+Object.assign(SLOVAR, {"Сменить аватарку":["Change avatar","Avatar ändern","Changer d’avatar","Cambiar avatar","Cambia avatar"],"Убрать":["Remove","Entfernen","Retirer","Quitar","Rimuovi"],"Поставить на профиль":["Use for profile","Als Profilbild","Utiliser pour le profil","Usar en el perfil","Usa per il profilo"],"Аватарка сохранена.":["Avatar saved.","Avatar gespeichert.","Avatar enregistré.","Avatar guardado.","Avatar salvato."]});
 Object.assign(SLOVAR, {"Ещё": ["More", "Mehr", "Plus", "Más", "Altro"], "Фильтры": ["Filters", "Filter", "Filtres", "Filtros", "Filtri"], "Оценить фото": ["Rate photos", "Fotos bewerten", "Noter les photos", "Valorar fotos", "Valuta foto"], "Аватарка": ["Avatar", "Avatar", "Avatar", "Avatar", "Avatar"], "С днём рождения! Счастья и радости!": ["Happy birthday! Joy and happiness!", "Alles Gute zum Geburtstag!", "Joyeux anniversaire !", "¡Feliz cumpleaños!", "Buon compleanno!"], "С 8 Марта! Весны в душе и улыбок!": ["Happy Women's Day!", "Alles Gute zum Frauentag!", "Bonne fête des femmes !", "¡Feliz Día de la Mujer!", "Buona festa della donna!"], "Светлой Пасхи! Мира и добра вашему дому!": ["Happy Easter!", "Frohe Ostern!", "Joyeuses Pâques !", "¡Felices Pascuas!", "Buona Pasqua!"], "Поздравляю! Так держать!": ["Congratulations! Keep it up!", "Glückwunsch! Weiter so!", "Félicitations ! Continue !", "¡Enhorabuena! ¡Sigue así!", "Congratulazioni! Continua così!"], "С Новым годом!": ["Happy New Year!", "Frohes neues Jahr!", "Bonne année !", "¡Feliz Año Nuevo!", "Buon anno!"], "Увеличить": ["Zoom", "Zoomen", "Zoom", "Ampliar", "Ingrandisci"], "Влево и вправо": ["Left and right", "Links und rechts", "Gauche et droite", "Izquierda y derecha", "Sinistra e destra"], "Вверх и вниз": ["Up and down", "Oben und unten", "Haut et bas", "Arriba y abajo", "Su e giù"], "♥ Нравится": ["♥ Like", "♥ Gefällt mir", "♥ J’aime", "♥ Me gusta", "♥ Mi piace"], "Дальше": ["Next", "Weiter", "Suivant", "Siguiente", "Avanti"], "Форма фото": ["Photo shape", "Fotoformat", "Format de photo", "Forma de la foto", "Formato foto"], "Поиск по моим фото": ["Search my photos", "Meine Fotos durchsuchen", "Chercher dans mes photos", "Buscar en mis fotos", "Cerca nelle mie foto"], "Язык": ["Language", "Sprache", "Langue", "Idioma", "Lingua"], "Просмотр фото": ["Photo viewer", "Fotoansicht", "Visionneuse", "Visor de fotos", "Visualizzatore"], "Назад": ["Back", "Zurück", "Retour", "Atrás", "Indietro"], "Вперёд": ["Forward", "Vorwärts", "Avancer", "Adelante", "Avanti"], "Слайд-шоу": ["Slideshow", "Diashow", "Diaporama", "Presentación", "Presentazione"], "Шрифт": ["Font", "Schriftart", "Police", "Fuente", "Carattere"], "Место для текста": ["Text position", "Textposition", "Position du texte", "Posición del texto", "Posizione del testo"], "Добавить ёлку": ["Add a tree", "Baum hinzufügen", "Ajouter un sapin", "Añadir un árbol", "Aggiungi albero"], "Добавить снежинку": ["Add a snowflake", "Schneeflocke hinzufügen", "Ajouter un flocon", "Añadir un copo", "Aggiungi fiocco"], "Добавить подарок": ["Add a gift", "Geschenk hinzufügen", "Ajouter un cadeau", "Añadir un regalo", "Aggiungi regalo"], "Добавить звезду": ["Add a star", "Stern hinzufügen", "Ajouter une étoile", "Añadir una estrella", "Aggiungi stella"], "Добавить торт": ["Add a cake", "Kuchen hinzufügen", "Ajouter un gâteau", "Añadir una tarta", "Aggiungi torta"], "Добавить тюльпаны": ["Add tulips", "Tulpen hinzufügen", "Ajouter des tulipes", "Añadir tulipanes", "Aggiungi tulipani"], "Добавить пасхальное яйцо": ["Add an Easter egg", "Osterei hinzufügen", "Ajouter un œuf de Pâques", "Añadir un huevo de Pascua", "Aggiungi uovo di Pasqua"], "Поздравление": ["Greeting", "Glückwunsch", "Message de vœux", "Felicitación", "Augurio"], "Оценка фото": ["Photo rating", "Fotobewertung", "Notation des photos", "Valoración de fotos", "Valutazione foto"], "Фото для оценки": ["Photo to rate", "Foto zum Bewerten", "Photo à noter", "Foto para valorar", "Foto da valutare"], "Фото закончились. Нажми «Показать ещё» на главной.": ["No more photos. Press “Show more” on the home page.", "Keine Fotos mehr. Lade auf der Startseite mehr.", "Plus de photos. Affiches-en d’autres sur l’accueil.", "No quedan fotos. Muestra más en el inicio.", "Foto finite. Mostrane altre nella home."], "Ссылка скопирована.": ["Link copied.", "Link kopiert.", "Lien copié.", "Enlace copiado.", "Link copiato."], "Здесь не получится": ["Not available here", "Hier nicht möglich", "Impossible ici", "No disponible aquí", "Non disponibile qui"]});
+Object.assign(SLOVAR, {"Конструктор коллажа": ["Collage maker", "Collage-Editor", "Créateur de collage", "Creador de collages", "Crea collage", "Конструктор колажу"], "Выбери от 2 до 9 фото из избранного.": ["Choose 2 to 9 favorite photos.", "Wähle 2 bis 9 Favoriten.", "Choisissez 2 à 9 favoris.", "Elige de 2 a 9 favoritos.", "Scegli da 2 a 9 preferiti.", "Вибери від 2 до 9 фото з обраного."], "Тяни фото, чтобы сдвинуть кадр. Перетащи на другое, чтобы поменять местами.": ["Drag a photo to move the crop. Drop it on another to swap.", "Ziehe ein Foto, um den Ausschnitt zu verschieben. Auf ein anderes ziehen zum Tauschen.", "Glissez une photo pour recadrer. Déposez-la sur une autre pour échanger.", "Arrastra una foto para encuadrar. Suéltala sobre otra para intercambiar.", "Trascina una foto per inquadrarla. Rilasciala su un’altra per scambiarle.", "Тягни фото, щоб зсунути кадр. Перетягни на інше, щоб поміняти місцями."], "Колонки": ["Columns", "Spalten", "Colonnes", "Columnas", "Colonne", "Колонки"], "Авто": ["Auto", "Auto", "Auto", "Auto", "Auto", "Авто"], "Отступы": ["Spacing", "Abstand", "Espacement", "Espaciado", "Spaziatura", "Відступи"], "Можно выбрать не больше 9 фото.": ["Up to 9 photos.", "Höchstens 9 Fotos.", "9 photos maximum.", "Máximo 9 fotos.", "Massimo 9 foto.", "Можна вибрати не більше 9 фото."], "Добавь в избранное хотя бы 2 фото (♡ под фото).": ["Add at least 2 favorites (♡ under a photo).", "Füge mindestens 2 Favoriten hinzu (♡).", "Ajoutez au moins 2 favoris (♡).", "Añade al menos 2 favoritos (♡).", "Aggiungi almeno 2 preferiti (♡).", "Додай в обране щонайменше 2 фото (♡ під фото)."]});
+// украинский для фраз, добавленных отдельно
+for (const [ru, uk] of Object.entries({"Язык": "Мова", "С Новым годом!": "З Новим роком!", "С днём рождения! Счастья и радости!": "З днем народження! Щастя й радості!", "С 8 Марта! Весны в душе и улыбок!": "З 8 Березня! Весни в душі та усмішок!", "Светлой Пасхи! Мира и добра вашему дому!": "Світлого Великодня! Миру й добра вашому дому!", "Поздравляю! Так держать!": "Вітаю! Так тримати!", "Сменить аватарку": "Змінити аватарку", "Убрать": "Прибрати", "Поставить на профиль": "Поставити на профіль", "Аватарка сохранена.": "Аватарку збережено.", "Ещё": "Ще", "Фильтры": "Фільтри", "Оценить фото": "Оцінити фото", "Аватарка": "Аватарка", "Увеличить": "Збільшити", "Влево и вправо": "Вліво та вправо", "Вверх и вниз": "Вгору та вниз", "♥ Нравится": "♥ Подобається", "Дальше": "Далі", "Форма фото": "Форма фото", "Поиск по моим фото": "Пошук по моїх фото", "Просмотр фото": "Перегляд фото", "Назад": "Назад", "Вперёд": "Вперед", "Слайд-шоу": "Слайд-шоу", "Шрифт": "Шрифт", "Место для текста": "Місце для тексту", "Добавить ёлку": "Додати ялинку", "Добавить снежинку": "Додати сніжинку", "Добавить подарок": "Додати подарунок", "Добавить звезду": "Додати зірку", "Добавить торт": "Додати торт", "Добавить тюльпаны": "Додати тюльпани", "Добавить пасхальное яйцо": "Додати писанку", "Поздравление": "Привітання", "Оценка фото": "Оцінка фото", "Фото для оценки": "Фото для оцінки", "Фото закончились. Нажми «Показать ещё» на главной.": "Фото закінчилися. Натисни «Показати ще» на головній.", "Ссылка скопирована.": "Посилання скопійовано.", "Здесь не получится": "Тут не вийде"})) if (SLOVAR[ru]) SLOVAR[ru][5] = uk;
 let yazyk = "ru";
 function T(ru) {
   if (yazyk === "ru") return ru;
-  const i = ["en", "de", "fr", "es", "it"].indexOf(yazyk);
+  const i = ["en", "de", "fr", "es", "it", "uk"].indexOf(yazyk);
   const [, do_, t, posle] = ru.match(/^(\s*)([\s\S]*?)(\s*)$/);
   const est = x => Object.hasOwn(SLOVAR, x) ? SLOVAR[x][i] : null;
   let m, r = est(t);
   if (r === null && (m = t.match(/^([♥←+✦] ?)?(.*?)( \(\d+\)|: \d+)?$/)) && est(m[2]) !== null) r = (m[1] || "") + est(m[2]) + (m[3] || "");
   if (r === null && (m = t.match(/^До Нового года: (\d+) дн\. (\d+) ч\. (\d+) мин\.$/)))
-    r = ["Until New Year", "Bis Neujahr", "Avant le Nouvel An", "Para Año Nuevo", "A Capodanno"][i] + `: ${m[1]} ${["d","T.","j","d","g"][i]} ${m[2]} h ${m[3]} min`;
-  if (r === null && (m = t.match(/^Автор: (.*)\. Лицензия: (.*)\.$/))) r = `${["Author","Autor","Auteur","Autor","Autore"][i]}: ${m[1]}. ${["License","Lizenz","Licence","Licencia","Licenza"][i]}: ${m[2]}.`;
-  if (r === null && /^(Не получилось|Браузер не)/.test(t)) r = ["Something went wrong. Please try again.", "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "Un problème est survenu. Réessayez.", "Algo ha fallado. Inténtalo de nuevo.", "Qualcosa è andato storto. Riprova."][i];
+    r = ["Until New Year", "Bis Neujahr", "Avant le Nouvel An", "Para Año Nuevo", "A Capodanno", "До Нового року"][i] + `: ${m[1]} ${["d","T.","j","d","g","дн."][i]} ${m[2]} ${i === 5 ? "год." : "h"} ${m[3]} ${i === 5 ? "хв." : "min"}`;
+  if (r === null && (m = t.match(/^Автор: (.*)\. Лицензия: (.*)\.$/))) r = `${["Author","Autor","Auteur","Autor","Autore","Автор"][i]}: ${m[1]}. ${["License","Lizenz","Licence","Licencia","Licenza","Ліцензія"][i]}: ${m[2]}.`;
+  if (r === null && /^(Не получилось|Браузер не)/.test(t)) r = ["Something went wrong. Please try again.", "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "Un problème est survenu. Réessayez.", "Algo ha fallado. Inténtalo de nuevo.", "Qualcosa è andato storto. Riprova.", "Щось пішло не так. Спробуй ще раз."][i];
   return do_ + (r ?? t) + posle;
 }
 (() => {
@@ -1646,7 +1802,7 @@ function T(ru) {
   const vybor = document.getElementById("yazyk");
   function postavit(kod) {
     const tekst = document.getElementById("pozdravlenie"), staroe = T("С Новым годом!");
-    yazyk = ["ru", "en", "de", "fr", "es", "it"].includes(kod) ? kod : "en";
+    yazyk = ["ru", "en", "de", "fr", "es", "it", "uk"].includes(kod) ? kod : "en";
     document.documentElement.lang = vybor.value = yazyk;
     if (tekst.value === staroe) tekst.value = T("С Новым годом!");
     uzel(document.body);
@@ -1749,6 +1905,7 @@ Object.keys(localStorage).filter(k => k === "nedavnie" || k.startsWith("izbranno
   <p><label>Вверх и вниз <input type="range" id="a-y"></label></p>
   <p id="a-status" role="status"></p>
   <button class="glavnaya" id="a-skachat">Скачать</button>
+  <button class="glavnaya" id="a-profil">Поставить на профиль</button>
   <form method="dialog"><button class="serdce">Закрыть</button></form>
 </dialog>
 <dialog id="ocenka" aria-label="Оценка фото">
@@ -1838,5 +1995,132 @@ aEl("skachat").onclick = () => aEl("holst").toBlob(b => {
   #albomy label { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; min-width: 0; }
   #albomy input[type="file"] { width: 220px; max-width: 100%; min-width: 0; }
 </style>
+<script>
+// СКАЧИВАНИЕ ПОД ЭКРАН: компьютер 1920×1080, телефон 1080×1920, оригинал как есть
+async function skachatPodEkran(info, W, H, imya) {
+  status.textContent = "Готовлю фото...";
+  try {
+    const k = await zagruzitKartinku(info, 3840);
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = W; c.height = H;
+    const narisovat = (kuda, chto, w, h, m) => kuda.drawImage(chto, (w - chto.width * m) / 2, (h - chto.height * m) / 2, chto.width * m, chto.height * m);
+    const zapolnit = Math.max(W / k.width, H / k.height), celikom = Math.min(W / k.width, H / k.height);
+    if (celikom / zapolnit > 0.65) narisovat(g, k, W, H, zapolnit); // формы похожи: чуть обрезаем края
+    else {
+      // формы разные: всё фото целиком, а по бокам его размытая копия
+      const m = document.createElement("canvas");
+      m.width = Math.round(W / 40); m.height = Math.round(H / 40);
+      narisovat(m.getContext("2d"), k, m.width, m.height, zapolnit / 40);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(m, 0, 0, W, H);
+      narisovat(g, k, W, H, celikom);
+    }
+    c.toBlob(b => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = imya.split(".")[0] + "-" + W + "x" + H + ".jpg"; a.click();
+      status.textContent = "Готово";
+    }, "image/jpeg", 0.92);
+  } catch (e) { status.textContent = "Не получилось скачать фото. Попробуй ещё раз."; }
+}
+function vybratRazmer(info, imya) {
+  const okno = document.getElementById("razmery");
+  okno.querySelectorAll("[data-shirina]").forEach(b => {
+    b.onclick = () => {
+      okno.close();
+      const vid = Number(b.dataset.shirina);
+      if (vid === 960) skachatPodEkran(info, 1080, 1920, imya);
+      else if (vid === 1920) skachatPodEkran(info, 1920, 1080, imya);
+      else skachatFoto(info.url, imya);
+    };
+  });
+  okno.showModal();
+}
+</script>
+<style>
+  /* кнопки «Ещё» и «Фильтры» всегда круглые, без квадратной рамки вокруг */
+  details.eshche > summary, details.eshche > summary:hover, #filtry > summary, #filtry > summary:hover { border-radius: 999px; }
+  details.eshche, details.eshche[open], #filtry, #filtry[open] { background: none; border: 0; }
+</style>
+<style>
+  details.eshche > summary::after, #filtry > summary::after { content: none; }
+  #nastroyki { border-radius: 50%; }
+</style>
+<script>
+// АВАТАРКА ПРОФИЛЯ: хранится в этом браузере, своя у каждого аккаунта
+(() => {
+  const $ = id => document.getElementById(id);
+  const klyuch = () => "avatarka:" + ktoVoshel();
+  function pokazat() {
+    let foto = null;
+    try { if (ktoVoshel()) foto = localStorage.getItem(klyuch()); } catch (e) {}
+    for (const el of [$("bukva"), $("akkaunt")]) {
+      for (const [svojstvo, znachenie] of [["background-image", `url("${foto}")`], ["background-size", "cover"], ["color", "transparent"]]) {
+        if (foto) el.style.setProperty(svojstvo, znachenie, "important");
+        else el.style.removeProperty(svojstvo);
+      }
+    }
+    $("akkaunt").querySelector("svg").style.visibility = foto ? "hidden" : "";
+    $("ava-ubrat").hidden = !foto;
+  }
+  // квадрат из середины картинки, уменьшенный до 256 точек
+  function postavit(kartinka) {
+    const c = document.createElement("canvas"), bok = Math.min(kartinka.width, kartinka.height);
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+    g.drawImage(kartinka, (kartinka.width - bok) / 2, (kartinka.height - bok) / 2, bok, bok, 0, 0, 256, 256);
+    try { localStorage.setItem(klyuch(), c.toDataURL("image/jpeg", 0.85)); } catch (e) { status.textContent = "Браузер не дал сохранить."; return false; }
+    pokazat();
+    return true;
+  }
+  $("ava-fajl").onchange = async e => {
+    try { if (postavit(await createImageBitmap(e.target.files[0]))) status.textContent = "Аватарка сохранена."; }
+    catch (x) { status.textContent = "Не получилось добавить это фото."; }
+    e.target.value = "";
+  };
+  $("ava-ubrat").onclick = () => { localStorage.removeItem(klyuch()); pokazat(); };
+  $("a-profil").onclick = () => {
+    if (!ktoVoshel()) { $("avatarka").close(); $("akkaunt").click(); return; }
+    if ($("a-skachat").disabled) return;
+    if (postavit($("a-holst"))) $("a-status").textContent = "Аватарка сохранена.";
+  };
+  document.addEventListener("akkaunt", pokazat);
+  pokazat();
+})();
+</script>
+<script>
+// ЗАПОМИНАЕМ, где человек был (до закрытия вкладки)
+(() => {
+  const $ = id => document.getElementById(id);
+  let vid = "";
+  const zapisat = () => {
+    const kategoriya = [...menyu.querySelectorAll("button")].findIndex(b => b.classList.contains("vybrana"));
+    let staroe = {};
+    try { staroe = JSON.parse(sessionStorage.getItem("mesto")) || {}; } catch (e) {}
+    const novoe = vid ? { ...staroe, vid } : { temy: TEMY, zapros: zapros.value, kategoriya, vid };
+    try { sessionStorage.setItem("mesto", JSON.stringify(novoe)); } catch (e) {}
+  };
+  knopka.addEventListener("click", () => { vid = ""; zapisat(); });
+  for (const id of ["v-izbrannoe", "v-moi", "nedavnie", "k-izbrannomu", "akkaunt"]) {
+    $(id).addEventListener("click", () => {
+      if ((id === "k-izbrannomu" || id === "akkaunt") && !ktoVoshel()) return;
+      vid = id === "k-izbrannomu" || id === "akkaunt" ? "v-izbrannoe" : id;
+      zapisat();
+    });
+  }
+  // избранное, свои и недавние фото открываем, когда закончится первая загрузка
+  if (vidDoObnovleniya) {
+    const zhdat = setInterval(() => {
+      if (knopka.dataset.zanyat === "1") return;
+      clearInterval(zhdat);
+      if (vidDoObnovleniya === "nedavnie") $("nedavnie").click();
+      else if (ktoVoshel()) {
+        $("k-izbrannomu").click();
+        if (vidDoObnovleniya === "v-moi") $("v-moi").click();
+      }
+    }, 100);
+  }
+})();
+</script>
 </body>
 </html>
